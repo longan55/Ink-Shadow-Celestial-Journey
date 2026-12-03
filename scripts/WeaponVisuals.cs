@@ -19,6 +19,12 @@ public static class WeaponVisuals
             case "dao":
                 DrawDao(canvas, tint, glow);
                 break;
+            case "hammer":
+                DrawHammer(canvas, tint, glow);
+                break;
+            case "staff":
+                DrawStaff(canvas, tint, glow);
+                break;
             default:
                 DrawArrow(canvas, tint, glow);
                 break;
@@ -109,5 +115,68 @@ public static class WeaponVisuals
         canvas.DrawLine(new Vector2(-1f, -5f), new Vector2(-1f, 5f), Palette.Ink, 2.6f, true);
         canvas.DrawLine(new Vector2(-14f, 0f), new Vector2(-16f, 7f), new Color(Palette.Cinnabar, 0.9f), 1.6f, true);
         canvas.DrawCircle(new Vector2(-16.5f, 8f), 2.1f, Palette.Cinnabar);
+    }
+
+    private static void DrawHammer(CanvasItem canvas, Color tint, float glow)
+    {
+        Vector2[] head =
+        {
+            new(12f, -13f), new(34f, -11f), new(39f, 0f), new(34f, 11f), new(12f, 13f),
+        };
+
+        if (glow > 0.01f)
+        {
+            canvas.DrawLine(new Vector2(-20f, 0f), new Vector2(28f, 0f), new Color(tint, 0.18f * glow), 18f, true);
+            canvas.DrawColoredPolygon(head, new Color(tint, 0.2f * glow));
+        }
+
+        // 木柄与缠绳
+        canvas.DrawLine(new Vector2(-21f, 0f), new Vector2(16f, 0f), Palette.Wood, 5f, true);
+        for (int i = 0; i < 3; i++)
+        {
+            float x = -18f + i * 6f;
+            canvas.DrawLine(new Vector2(x, -2.8f), new Vector2(x, 2.8f), tint, 1.3f, true);
+        }
+
+        // 锤头
+        canvas.DrawColoredPolygon(head, new Color("#6E6257"));
+        canvas.DrawPolyline(new[]
+        {
+            head[0], head[1], head[2], head[3], head[4], head[0],
+        }, Palette.Ink, 1.4f, true);
+        canvas.DrawLine(new Vector2(23f, -11.5f), new Vector2(23f, 11.5f), new Color(Palette.Ink, 0.8f), 3f, true);
+        canvas.DrawLine(new Vector2(15f, -1f), new Vector2(31f, -1f), new Color(1f, 1f, 1f, 0.28f), 1.2f, true);
+        canvas.DrawCircle(new Vector2(-22f, 0f), 2.4f, tint);
+    }
+
+    private static void DrawStaff(CanvasItem canvas, Color tint, float glow)
+    {
+        if (glow > 0.01f)
+        {
+            canvas.DrawLine(new Vector2(-34f, 0f), new Vector2(34f, 0f), new Color(tint, 0.16f * glow), 13f, true);
+        }
+
+        // 竹棍
+        canvas.DrawLine(new Vector2(-34f, 0f), new Vector2(34f, 0f), new Color("#6F5A3C"), 4.6f, true);
+        canvas.DrawLine(new Vector2(-33f, -1.2f), new Vector2(33f, -1.2f), new Color(1f, 1f, 1f, 0.24f), 1f, true);
+
+        // 竹节
+        for (int i = 0; i < 5; i++)
+        {
+            float x = -26f + i * 13f;
+            canvas.DrawLine(new Vector2(x, -2.6f), new Vector2(x, 2.6f), Palette.Ink, 1.6f, true);
+        }
+
+        // 两端包铜与流苏
+        canvas.DrawColoredPolygon(new[]
+        {
+            new Vector2(28f, -2.8f), new Vector2(35f, 0f), new Vector2(28f, 2.8f),
+        }, tint);
+        canvas.DrawColoredPolygon(new[]
+        {
+            new Vector2(-28f, -2.8f), new Vector2(-35f, 0f), new Vector2(-28f, 2.8f),
+        }, tint);
+        canvas.DrawLine(new Vector2(31f, 2f), new Vector2(34f, 8f), new Color(Palette.Cinnabar, 0.85f), 1.5f, true);
+        canvas.DrawCircle(new Vector2(34.4f, 9f), 1.9f, Palette.Cinnabar);
     }
 }

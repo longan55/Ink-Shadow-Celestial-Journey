@@ -1,44 +1,211 @@
 {
   "player": {
-    "movement_speed": 260.0,
-    "max_health": 100
+    "movement_speed": 100.0,
+    "movement_pixels_per_point": 2.6,
+    "max_health": 100,
+    "max_spirit": 100,
+    "attack_speed": 1.0,
+    "crit_rate": 0.0,
+    "crit_effect": 1.0,
+    "spirit_regen": 1.0,
+    "spirit_absorb_per_point": 1.0
   },
   "combat": {
     "attack_interval": 0.35,
     "charge_max_time": 1.0,
     "charge_stationary_multiplier": 2.0,
-    "charge_moving_multiplier": 1.6
+    "charge_moving_multiplier": 1.6,
+    "unarmed_damage": 26.0,
+    "unarmed_speed": 640.0,
+    "unarmed_range": 430.0,
+    "unarmed_interval": 0.5
   },
+  "spirit_roots": [
+    {
+      "id": "metal",
+      "name": "金灵根",
+      "element": "金",
+      "summary": "暴击 +15%",
+      "description": "锐金之气，锋芒毕露。攻击有 15% 概率造成暴击。",
+      "color": "#B9924A",
+      "implemented": true,
+      "bonuses": {
+        "crit_rate": 0.15
+      }
+    },
+    {
+      "id": "wood",
+      "name": "木灵根",
+      "element": "木",
+      "summary": "攻速 +20%",
+      "description": "生生不息，出手如风。攻击速度提升 20%。",
+      "color": "#4E7F6A",
+      "implemented": true,
+      "bonuses": {
+        "attack_speed": 0.20
+      }
+    },
+    {
+      "id": "water",
+      "name": "水灵根",
+      "element": "水",
+      "summary": "灵力 +50 · 回复 +3/s",
+      "description": "上善若水，灵息护体。灵力上限 +50，灵力回复 +3/秒；灵力可抵挡伤害。",
+      "color": "#3E6E8C",
+      "implemented": true,
+      "bonuses": {
+        "max_spirit": 50.0,
+        "spirit_regen": 3.0
+      }
+    },
+    {
+      "id": "fire",
+      "name": "火灵根",
+      "element": "火",
+      "summary": "伤害 +15%",
+      "description": "焚天烈焰，灼尽妖邪。造成的伤害提升 15%。",
+      "color": "#B23A2E",
+      "implemented": true,
+      "bonuses": {
+        "damage_bonus": 0.15
+      }
+    },
+    {
+      "id": "earth",
+      "name": "土灵根",
+      "element": "土",
+      "summary": "体力 +30 · 减伤 10%",
+      "description": "厚土载物，不动如山。体力上限 +30，受到的伤害降低 10%。",
+      "color": "#8A6B45",
+      "implemented": true,
+      "bonuses": {
+        "max_health": 30.0,
+        "damage_reduction": 0.10
+      }
+    },
+    {
+      "id": "thunder",
+      "name": "雷灵根",
+      "element": "雷",
+      "summary": "麻痹 · 眩晕",
+      "description": "紫电加身，雷息入体。每次命中累积麻痹，积满后令目标眩晕 1.2 秒。",
+      "color": "#7C67C4",
+      "implemented": true,
+      "bonuses": {},
+      "exotic": {
+        "paralysis_per_hit": 25.0,
+        "paralysis_threshold": 100.0,
+        "paralysis_decay": 15.0,
+        "stun_duration": 1.2
+      }
+    },
+    {
+      "id": "wind",
+      "name": "风灵根",
+      "element": "风",
+      "summary": "击退 +60%",
+      "description": "御风逐影，势若奔雷。所有攻击的击退效果提升 60%。",
+      "color": "#4F9E86",
+      "implemented": true,
+      "bonuses": {},
+      "exotic": {
+        "knockback_multiplier": 1.6
+      }
+    },
+    {
+      "id": "dark",
+      "name": "暗灵根",
+      "element": "暗",
+      "summary": "噬血 · 夺魄",
+      "description": "暗噬精魄，以敌养己。攻击吸取气血与灵力；击杀敌人叠加噬魂，提升伤害与移速。",
+      "color": "#6B3F82",
+      "implemented": true,
+      "bonuses": {},
+      "exotic": {
+        "drain_health_percent": 0.05,
+        "drain_spirit_percent": 0.10,
+        "soul_stack_damage_bonus": 0.02,
+        "soul_stack_move_bonus": 0.01,
+        "soul_max_stacks": 10,
+        "soul_duration": 8.0
+      }
+    }
+  ],
   "weapons": [
     {
       "id": "bow",
       "name": "灵弓",
-      "description": "以气为弦，化墨为箭",
-      "base_damage": 50.0,
+      "description": "以气为弦，化墨为箭｜箭附蚀伤",
+      "base_damage": 44.0,
       "projectile_speed": 900.0,
       "range": 760.0,
       "projectile_scale": 1.0,
-      "tint": "#4E7F6A"
+      "tint": "#4E7F6A",
+      "effect": {
+        "type": "dot",
+        "dot_damage": 6.0,
+        "dot_duration": 3.0,
+        "dot_interval": 0.5
+      }
     },
     {
       "id": "sword",
       "name": "青锋剑",
-      "description": "飞剑出鞘，寒光一线",
-      "base_damage": 50.0,
-      "projectile_speed": 900.0,
-      "range": 760.0,
-      "projectile_scale": 1.0,
-      "tint": "#4A6B7C"
+      "description": "飞剑出鞘，寒光一线｜穿云裂石",
+      "base_damage": 62.0,
+      "projectile_speed": 1000.0,
+      "range": 560.0,
+      "projectile_scale": 0.95,
+      "tint": "#4A6B7C",
+      "effect": {
+        "type": "pierce",
+        "pierce_count": 2,
+        "pierce_falloff": 0.8
+      }
     },
     {
       "id": "dao",
       "name": "斩魂刀",
-      "description": "刀走偏锋，力劈山河",
-      "base_damage": 50.0,
-      "projectile_speed": 900.0,
-      "range": 760.0,
-      "projectile_scale": 1.0,
-      "tint": "#8C3A2E"
+      "description": "刀走偏锋，力劈山河｜重伤易伤",
+      "base_damage": 76.0,
+      "projectile_speed": 820.0,
+      "range": 470.0,
+      "projectile_scale": 1.05,
+      "tint": "#8C3A2E",
+      "effect": {
+        "type": "wound",
+        "wound_bonus": 0.25,
+        "wound_duration": 4.0
+      }
+    },
+    {
+      "id": "hammer",
+      "name": "震岳锤",
+      "description": "一锤定音，山石俱裂｜震魂眩晕",
+      "base_damage": 112.0,
+      "projectile_speed": 640.0,
+      "range": 360.0,
+      "projectile_scale": 1.3,
+      "tint": "#7A5A34",
+      "effect": {
+        "type": "stun",
+        "stun_duration": 0.8,
+        "knockback": 260.0
+      }
+    },
+    {
+      "id": "staff",
+      "name": "青竹棍",
+      "description": "棍扫千军，竹影随风｜横扫击退",
+      "base_damage": 54.0,
+      "projectile_speed": 780.0,
+      "range": 540.0,
+      "projectile_scale": 1.1,
+      "tint": "#5F7F4F",
+      "effect": {
+        "type": "knockback",
+        "knockback": 1150.0
+      }
     }
   ]
 }

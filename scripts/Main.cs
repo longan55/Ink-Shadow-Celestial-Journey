@@ -7,6 +7,7 @@ namespace InkArcher;
 public partial class Main : Node2D
 {
     public static readonly Vector2 MapSize = new(2600f, 1800f);
+    public const float PickupRange = 72f;
 
     public GameConfig Config = null!;
     public Player Player = null!;
@@ -14,6 +15,7 @@ public partial class Main : Node2D
     public Node2D ProjectileLayer = null!;
     public Node2D FxLayer = null!;
     public readonly List<Enemy> Enemies = new();
+    public readonly List<WeaponPickup> Pickups = new();
     public int Kills;
 
     private Camera2D _camera = null!;
@@ -48,11 +50,14 @@ public partial class Main : Node2D
         FxLayer = new Node2D { Name = "Fx", ZIndex = 40 };
         AddChild(FxLayer);
 
+        SpiritRootConfig root = ResolveSpiritRoot();
         Player = new Player
         {
             Name = "Player",
             Config = Config,
             Game = this,
+            Root = root,
+            Stats = PlayerStats.Build(Config, root),
             ZIndex = 10,
         };
         Player.GlobalPosition = MapSize / 2f;
@@ -77,12 +82,17 @@ public partial class Main : Node2D
             Name = "Hud",
             Game = this,
             Player = Player,
-            Config = Config,
         };
         hudLayer.AddChild(Hud);
 
         _reticle = new Reticle { Name = "Reticle", Player = Player, ZIndex = 60 };
         FxLayer.AddChild(_reticle);
+
+        var pauseLayer = new CanvasLayer { Name = "PauseLayer", Layer = 20 };
+        AddChild(pauseLayer);
+        pauseLayer.AddChild(new PauseMenu { Name = "PauseMenu" });
+
+        SpawnStartingPickups();
 
         for (int i = 0; i < 8; i++) SpawnEnemy();
 
@@ -145,6 +155,73 @@ public partial class Main : Node2D
         InkBurst.Spawn(FxLayer, position, Palette.Ink, 8, 0.9f);
     }
 
+    private void SpawnStartingPickups()
+    {
+        Vector2 center = MapSize / 2f;
+        SpawnPickupById("sword", center + new Vector2(-210f, -100f));
+        SpawnPickupById("dao", center + new Vector2(210f, -100f));
+        SpawnPickupById("hammer", center + new Vector2(-250f, 130f));
+        SpawnPickupById("staff", center + new Vector2(250f, 130f));
+        SpawnPickupById("bow", center + new Vector2(0f, 230f));
+    }
+
+    private void SpawnPickupById(string id, Vector2 position)
+    {
+        WeaponConfig? weapon = Config.WeaponById(id);
+        if (weapon != null) SpawnWeaponPickup(weapon, position);
+    }
+
+    public void SpawnWeaponPickup(WeaponConfig weapon, Vector2 position)
+    {
+        var pickup = new WeaponPickup
+        {
+            Name = "WeaponPickup",
+            Weapon = weapon,
+            Game = this,
+        };
+        pickup.Position = position;
+        _entityLayer.AddChild(pickup);
+        Pickups.Add(pickup);
+    }
+
+    /// <summary>按 E 拾取身周最近的一件兵器。</summary>
+    public void TryPickupWeapon()
+    {
+        if (Player == null || !Player.Alive) return;
+
+        WeaponPickup? best = null;
+        float bestDistance = PickupRange;
+        foreach (WeaponPickup pickup in Pickups)
+        {
+            if (!IsInstanceValid(pickup) || pickup.Collected) continue;
+            float distance = pickup.GlobalPosition.DistanceTo(Player.GlobalPosition);
+            if (distance <= bestDistance)
+            {
+                bestDistance = distance;
+                best = pickup;
+            }
+        }
+
+        best?.Collect(Player);
+    }
+
+    public void OnPickupRemoved(WeaponPickup pickup)
+    {
+        Pickups.Remove(pickup);
+    }
+
+    private SpiritRootConfig ResolveSpiritRoot()
+    {
+        SpiritRootConfig? chosen = Config.SpiritRootById(RunState.SelectedSpiritRootId);
+        if (chosen is { Implemented: true }) return chosen;
+
+        foreach (SpiritRootConfig root in Config.SpiritRoots)
+        {
+            if (root.Implemented) return root;
+        }
+        return Config.SpiritRoots[0];
+    }
+
     private Vector2 RandomPointAwayFromPlayer(float minDistance)
     {
         Vector2 position = MapSize / 2f;
@@ -163,6 +240,7 @@ public partial class Main : Node2D
         Enemies.Remove(enemy);
         Kills++;
         _respawnTimers.Add(3.5f);
+        Player?.OnEnemyKilled();
     }
 
     public void OnPlayerDied()

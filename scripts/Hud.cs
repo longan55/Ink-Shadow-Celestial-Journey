@@ -7,7 +7,6 @@ public partial class Hud : Control
 {
     public Main Game = null!;
     public Player Player = null!;
-    public GameConfig Config = null!;
 
     private readonly Font _font = new SystemFont
     {
@@ -18,6 +17,7 @@ public partial class Hud : Control
     private StyleBoxFlat _panelActive = null!;
     private StyleBoxFlat _barTrack = null!;
     private StyleBoxFlat _barHp = null!;
+    private StyleBoxFlat _barSpirit = null!;
     private StyleBoxFlat _barCharge = null!;
     private float _time;
 
@@ -61,18 +61,23 @@ public partial class Hud : Control
         _barHp = new StyleBoxFlat { BgColor = new Color(0.66f, 0.25f, 0.19f, 0.92f) };
         _barHp.SetCornerRadiusAll(5);
 
+        _barSpirit = new StyleBoxFlat { BgColor = new Color(Palette.Jade, 0.9f) };
+        _barSpirit.SetCornerRadiusAll(4);
+
         _barCharge = new StyleBoxFlat { BgColor = Palette.Cinnabar };
         _barCharge.SetCornerRadiusAll(4);
     }
 
     public override void _Draw()
     {
-        if (Player == null || Config == null || Game == null) return;
+        if (Player == null || Game == null) return;
 
         DrawHp();
+        DrawSpirit();
+        DrawStats();
         DrawKills();
         DrawHeader();
-        DrawWeaponSlots();
+        DrawWeaponCard();
         DrawChargeBar();
         DrawHints();
         DrawDeathOverlay();
@@ -96,6 +101,56 @@ public partial class Hud : Control
             new Color(Palette.Ink, 0.62f));
     }
 
+    private void DrawSpirit()
+    {
+        float x = 28f;
+        float y = 80f;
+        Color rootColor = Player.Root?.Color ?? Palette.Ink;
+
+        Text("灵力护体", new Vector2(x, y), 14, new Color(Palette.Ink, 0.78f));
+
+        var track = new Rect2(x, y + 11f, 250f, 9f);
+        DrawStyleBox(_barTrack, track);
+
+        float ratio = Mathf.Clamp(Player.Spirit / Mathf.Max(1f, Player.Stats.MaxSpirit), 0f, 1f);
+        if (ratio > 0f)
+        {
+            _barSpirit.BgColor = new Color(rootColor, 0.88f);
+            DrawStyleBox(_barSpirit, new Rect2(track.Position, new Vector2(Mathf.Max(3f, 250f * ratio), 9f)));
+        }
+
+        Text($"{Player.Spirit:0} / {Player.Stats.MaxSpirit:0}", new Vector2(x + 260f, y + 20f), 12,
+            new Color(Palette.Ink, 0.58f));
+    }
+
+    private void DrawStats()
+    {
+        PlayerStats stats = Player.Stats;
+        Color rootColor = Player.Root?.Color ?? Palette.Ink;
+        string rootName = Player.Root?.Name ?? "无灵根";
+
+        Text($"灵根 · {rootName}", new Vector2(28f, 122f), 14, rootColor);
+
+        string line1 = $"移速 {stats.MoveSpeedPoints:0}    攻速 {stats.AttackSpeed:0.00}    " +
+                       $"暴击 {stats.CritRate * 100f:0}%    暴伤 {1f + stats.CritEffect:0.0}x";
+        Text(line1, new Vector2(28f, 142f), 12, new Color(Palette.Ink, 0.52f));
+
+        string line2 = $"伤害 +{(Player.DamageMultiplier - 1f) * 100f:0}%    " +
+                       $"减伤 {stats.DamageReduction * 100f:0}%    灵力回复 {stats.SpiritRegen:0.0}/s";
+        Text(line2, new Vector2(28f, 160f), 12, new Color(Palette.Ink, 0.38f));
+
+        SpiritRootConfig? darkRoot = Player.Root;
+        if (darkRoot?.Id == "dark")
+        {
+            string soul = Player.SoulStacks > 0
+                ? $"噬魂 x{Player.SoulStacks}   伤害 +{Player.SoulDamageBonus * 100f:0}% · " +
+                  $"移速 +{Player.SoulMoveBonus * 100f:0}%   余 {Player.SoulTimeLeft:0.0}s"
+                : "噬魂 未积 · 击杀敌人可吸取精魄";
+            Text(soul, new Vector2(28f, 180f), 12,
+                new Color(darkRoot.Color, Player.SoulStacks > 0 ? 0.9f : 0.55f));
+        }
+    }
+
     private void DrawKills()
     {
         Text($"斩妖  {Game.Kills}", new Vector2(Size.X - 270f, 52f), 18,
@@ -108,47 +163,39 @@ public partial class Hud : Control
             HorizontalAlignment.Center, Size.X);
     }
 
-    private void DrawWeaponSlots()
+    private void DrawWeaponCard()
     {
-        int count = Mathf.Min(3, Config.Weapons.Count);
-        if (count == 0) return;
+        const float width = 300f;
+        const float height = 88f;
+        float x = (Size.X - width) * 0.5f;
+        float y = Size.Y - 108f;
+        var rect = new Rect2(x, y, width, height);
 
-        const float slotWidth = 108f;
-        const float slotHeight = 78f;
-        const float gap = 16f;
-        float totalWidth = count * slotWidth + (count - 1) * gap;
-        float startX = (Size.X - totalWidth) * 0.5f;
-        float y = Size.Y - 112f;
+        WeaponConfig? weapon = Player.CurrentWeapon;
+        DrawStyleBox(weapon != null ? _panelActive : _panelPaper, rect);
 
-        for (int i = 0; i < count; i++)
+        if (weapon != null)
         {
-            WeaponConfig? weapon = Config.WeaponAt(i);
-            if (weapon == null) continue;
-
-            var rect = new Rect2(startX + i * (slotWidth + gap), y, slotWidth, slotHeight);
-            bool active = i == Player.WeaponIndex;
-            DrawStyleBox(active ? _panelActive : _panelPaper, rect);
-
-            WeaponVisuals.DrawWeapon(this, rect.Position + new Vector2(slotWidth * 0.5f, 30f),
-                -0.55f, 0.78f, weapon.Id, weapon.Tint, 0f);
-
-            Text(weapon.Name, new Vector2(rect.Position.X + 6f, rect.End.Y - 11f), 13,
-                new Color(Palette.Ink, active ? 0.9f : 0.58f), HorizontalAlignment.Center, slotWidth - 12f);
-            Text((i + 1).ToString(), rect.Position + new Vector2(9f, 18f), 12,
-                new Color(Palette.Ink, 0.4f));
-
-            if (active)
-            {
-                DrawRect(new Rect2(rect.Position.X + 24f, rect.End.Y - 6f, slotWidth - 48f, 2f),
-                    new Color(Palette.Cinnabar, 0.8f));
-            }
+            WeaponVisuals.DrawWeapon(this, rect.Position + new Vector2(46f, height * 0.5f - 2f),
+                -0.5f, 0.9f, weapon.Id, weapon.Tint, 0f);
+            Text(weapon.Name, new Vector2(x + 88f, y + 34f), 18, new Color(Palette.Ink, 0.9f));
+            Text(weapon.Description, new Vector2(x + 88f, y + 58f), 13, new Color(Palette.Ink, 0.55f));
+            string tag = string.IsNullOrEmpty(weapon.EffectName) ? "兵器" : weapon.EffectName;
+            Text(tag, new Vector2(x + width - 100f, y + 24f), 11, new Color(Palette.Cinnabar, 0.8f),
+                HorizontalAlignment.Right, 88f);
         }
-
-        WeaponConfig? current = Player.CurrentWeapon;
-        if (current != null)
+        else
         {
-            Text($"{current.Name} · {current.Description}", new Vector2(0f, Size.Y - 12f), 13,
-                new Color(Palette.Ink, 0.5f), HorizontalAlignment.Center, Size.X);
+            // 空手：气浪图标
+            var icon = new Vector2(x + 46f, y + height * 0.5f);
+            for (int i = 0; i < 3; i++)
+            {
+                DrawArc(icon, 10f + i * 8f, -1.1f, 1.1f, 20,
+                    new Color(Palette.Ink, 0.55f - i * 0.13f), 2.6f - i * 0.5f, true);
+            }
+            Text("空手", new Vector2(x + 88f, y + 34f), 18, new Color(Palette.Ink, 0.9f));
+            Text("徒手 · 气浪冲击", new Vector2(x + 88f, y + 58f), 13, new Color(Palette.Ink, 0.55f));
+            Text("待拾取", new Vector2(x + width - 58f, y + 24f), 11, new Color(Palette.Cinnabar, 0.8f));
         }
     }
 
@@ -190,7 +237,7 @@ public partial class Hud : Control
         {
             "右键 · 移动",
             "左键 · 攻击（长按蓄力）",
-            "1 / 2 / 3 · 切换武器",
+            "E · 拾取 / 更换兵器",
         };
 
         float y = Size.Y - 100f;
