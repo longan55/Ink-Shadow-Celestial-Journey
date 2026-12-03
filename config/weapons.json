@@ -1,0 +1,44 @@
+{
+  "player": {
+    "movement_speed": 260.0,
+    "max_health": 100
+  },
+  "combat": {
+    "attack_interval": 0.35,
+    "charge_max_time": 1.0,
+    "charge_stationary_multiplier": 2.0,
+    "charge_moving_multiplier": 1.6
+  },
+  "weapons": [
+    {
+      "id": "bow",
+      "name": "灵弓",
+      "description": "以气为弦，化墨为箭",
+      "base_damage": 50.0,
+      "projectile_speed": 900.0,
+      "range": 760.0,
+      "projectile_scale": 1.0,
+      "tint": "#4E7F6A"
+    },
+    {
+      "id": "sword",
+      "name": "青锋剑",
+      "description": "飞剑出鞘，寒光一线",
+      "base_damage": 50.0,
+      "projectile_speed": 900.0,
+      "range": 760.0,
+      "projectile_scale": 1.0,
+      "tint": "#4A6B7C"
+    },
+    {
+      "id": "dao",
+      "name": "斩魂刀",
+      "description": "刀走偏锋，力劈山河",
+      "base_damage": 50.0,
+      "projectile_speed": 900.0,
+      "range": 760.0,
+      "projectile_scale": 1.0,
+      "tint": "#8C3A2E"
+    }
+  ]
+}
