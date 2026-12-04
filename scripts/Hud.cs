@@ -2,7 +2,7 @@ using Godot;
 
 namespace InkArcher;
 
-/// <summary>水墨风界面：气血、击杀数、武器栏、蓄力条与提示。</summary>
+/// <summary>水墨风界面：境界、气血、灵力、修为、装备、兵器与提示。</summary>
 public partial class Hud : Control
 {
     public Main Game = null!;
@@ -18,6 +18,7 @@ public partial class Hud : Control
     private StyleBoxFlat _barTrack = null!;
     private StyleBoxFlat _barHp = null!;
     private StyleBoxFlat _barSpirit = null!;
+    private StyleBoxFlat _barExp = null!;
     private StyleBoxFlat _barCharge = null!;
     private float _time;
 
@@ -64,17 +65,23 @@ public partial class Hud : Control
         _barSpirit = new StyleBoxFlat { BgColor = new Color(Palette.Jade, 0.9f) };
         _barSpirit.SetCornerRadiusAll(4);
 
+        _barExp = new StyleBoxFlat { BgColor = new Color(0.72f, 0.58f, 0.29f, 0.9f) };
+        _barExp.SetCornerRadiusAll(4);
+
         _barCharge = new StyleBoxFlat { BgColor = Palette.Cinnabar };
         _barCharge.SetCornerRadiusAll(4);
     }
 
     public override void _Draw()
     {
-        if (Player == null || Game == null) return;
+        if (Player == null || Game == null || Player.Progress == null) return;
 
+        DrawCultivation();
         DrawHp();
         DrawSpirit();
+        DrawExp();
         DrawStats();
+        DrawEquipment();
         DrawKills();
         DrawHeader();
         DrawWeaponCard();
@@ -83,33 +90,47 @@ public partial class Hud : Control
         DrawDeathOverlay();
     }
 
+    private void DrawCultivation()
+    {
+        StageConfig stage = Player.Progress.Stage(Game.Config);
+        Text($"{stage.Realm} · {stage.Stage}", new Vector2(28f, 36f), 21, new Color(Palette.Ink, 0.9f));
+        Text($"境界 {stage.Level}", new Vector2(28f, 56f), 13, new Color(Palette.Cinnabar, 0.8f));
+
+        string rootName = Player.RootAwakened ? Player.Root?.Name ?? "无灵根" : "封印";
+        Color rootColor = Player.RootAwakened ? Player.Root?.Color ?? Palette.Ink : new Color(Palette.InkSoft, 0.55f);
+        Text($"灵根 · {rootName}", new Vector2(150f, 56f), 13, rootColor);
+
+        Text($"天赋 {Player.Progress.TalentName} ×{Player.Progress.Talent:0.00}",
+            new Vector2(300f, 56f), 12, new Color(Palette.Ink, 0.5f));
+    }
+
     private void DrawHp()
     {
         float x = 28f;
-        float y = 42f;
-        Text("气血", new Vector2(x, y), 16, new Color(Palette.Ink, 0.85f));
+        float y = 78f;
+        Text("气血", new Vector2(x, y), 15, new Color(Palette.Ink, 0.85f));
 
-        var track = new Rect2(x, y + 12f, 250f, 13f);
+        var track = new Rect2(x, y + 10f, 250f, 12f);
         DrawStyleBox(_barTrack, track);
         float ratio = Mathf.Clamp(Player.Health / (float)Mathf.Max(1, Player.MaxHealth), 0f, 1f);
         if (ratio > 0f)
         {
-            DrawStyleBox(_barHp, new Rect2(track.Position, new Vector2(Mathf.Max(4f, 250f * ratio), 13f)));
+            DrawStyleBox(_barHp, new Rect2(track.Position, new Vector2(Mathf.Max(4f, 250f * ratio), 12f)));
         }
 
-        Text($"{Player.Health} / {Player.MaxHealth}", new Vector2(x + 260f, y + 24f), 13,
+        Text($"{Player.Health} / {Player.MaxHealth}", new Vector2(x + 260f, y + 20f), 12,
             new Color(Palette.Ink, 0.62f));
     }
 
     private void DrawSpirit()
     {
         float x = 28f;
-        float y = 80f;
-        Color rootColor = Player.Root?.Color ?? Palette.Ink;
+        float y = 112f;
+        Color rootColor = Player.ElementTint;
 
-        Text("灵力护体", new Vector2(x, y), 14, new Color(Palette.Ink, 0.78f));
+        Text("灵力", new Vector2(x, y), 14, new Color(Palette.Ink, 0.78f));
 
-        var track = new Rect2(x, y + 11f, 250f, 9f);
+        var track = new Rect2(x, y + 9f, 250f, 9f);
         DrawStyleBox(_barTrack, track);
 
         float ratio = Mathf.Clamp(Player.Spirit / Mathf.Max(1f, Player.Stats.MaxSpirit), 0f, 1f);
@@ -119,35 +140,75 @@ public partial class Hud : Control
             DrawStyleBox(_barSpirit, new Rect2(track.Position, new Vector2(Mathf.Max(3f, 250f * ratio), 9f)));
         }
 
-        Text($"{Player.Spirit:0} / {Player.Stats.MaxSpirit:0}", new Vector2(x + 260f, y + 20f), 12,
+        Text($"{Player.Spirit:0} / {Player.Stats.MaxSpirit:0}", new Vector2(x + 260f, y + 18f), 12,
             new Color(Palette.Ink, 0.58f));
+    }
+
+    private void DrawExp()
+    {
+        float x = 28f;
+        float y = 146f;
+        StageConfig stage = Player.Progress.Stage(Game.Config);
+        bool maxed = Player.Progress.StageIndex >= Game.Config.Cultivation.Stages.Count - 1;
+
+        Text("修为", new Vector2(x, y), 13, new Color(Palette.Ink, 0.7f));
+
+        var track = new Rect2(x, y + 8f, 250f, 6f);
+        DrawStyleBox(_barTrack, track);
+
+        float ratio = maxed || stage.ExpNext <= 0f
+            ? 1f
+            : Mathf.Clamp(Player.Progress.Exp / stage.ExpNext, 0f, 1f);
+        DrawStyleBox(_barExp, new Rect2(track.Position, new Vector2(Mathf.Max(3f, 250f * ratio), 6f)));
+
+        string value = maxed ? "圆满" : $"{Player.Progress.Exp:0} / {stage.ExpNext:0}";
+        Text(value, new Vector2(x + 260f, y + 14f), 12, new Color(Palette.Ink, 0.55f));
     }
 
     private void DrawStats()
     {
         PlayerStats stats = Player.Stats;
-        Color rootColor = Player.Root?.Color ?? Palette.Ink;
-        string rootName = Player.Root?.Name ?? "无灵根";
-
-        Text($"灵根 · {rootName}", new Vector2(28f, 122f), 14, rootColor);
-
         string line1 = $"移速 {stats.MoveSpeedPoints:0}    攻速 {stats.AttackSpeed:0.00}    " +
                        $"暴击 {stats.CritRate * 100f:0}%    暴伤 {1f + stats.CritEffect:0.0}x";
-        Text(line1, new Vector2(28f, 142f), 12, new Color(Palette.Ink, 0.52f));
+        Text(line1, new Vector2(28f, 178f), 11, new Color(Palette.Ink, 0.5f));
 
-        string line2 = $"伤害 +{(Player.DamageMultiplier - 1f) * 100f:0}%    " +
-                       $"减伤 {stats.DamageReduction * 100f:0}%    灵力回复 {stats.SpiritRegen:0.0}/s";
-        Text(line2, new Vector2(28f, 160f), 12, new Color(Palette.Ink, 0.38f));
+        string line2 = $"伤害 ×{Player.DamageMultiplier:0.00}    减伤 {stats.DamageReduction * 100f:0}%    " +
+                       $"灵力回复 {stats.SpiritRegen:0.0}/s";
+        Text(line2, new Vector2(28f, 194f), 11, new Color(Palette.Ink, 0.38f));
 
-        SpiritRootConfig? darkRoot = Player.Root;
-        if (darkRoot?.Id == "dark")
+        if (Player.RootAwakened && Player.Root?.Id == "dark")
         {
             string soul = Player.SoulStacks > 0
                 ? $"噬魂 x{Player.SoulStacks}   伤害 +{Player.SoulDamageBonus * 100f:0}% · " +
                   $"移速 +{Player.SoulMoveBonus * 100f:0}%   余 {Player.SoulTimeLeft:0.0}s"
                 : "噬魂 未积 · 击杀敌人可吸取精魄";
-            Text(soul, new Vector2(28f, 180f), 12,
-                new Color(darkRoot.Color, Player.SoulStacks > 0 ? 0.9f : 0.55f));
+            Text(soul, new Vector2(28f, 210f), 11,
+                new Color(Player.Root.Color, Player.SoulStacks > 0 ? 0.9f : 0.55f));
+        }
+    }
+
+    private void DrawEquipment()
+    {
+        float x = 28f;
+        float y = 232f;
+        Text("装备", new Vector2(x, y), 13, new Color(Palette.Ink, 0.62f));
+
+        y += 17f;
+        foreach (EquipmentSlot slot in new[]
+                 {
+                     EquipmentSlot.Top, EquipmentSlot.Bottom, EquipmentSlot.Head,
+                     EquipmentSlot.Cloak, EquipmentSlot.Shoes,
+                 })
+        {
+            EquippedItem? item = Player.Progress.Loadout.Get(slot);
+            string value = item == null
+                ? "—"
+                : $"{item.Config.Name} · {item.QualityName}";
+            Color color = item == null
+                ? new Color(Palette.Ink, 0.28f)
+                : item.QualityColor;
+            Text($"{EquipmentText.SlotName(slot)}  {value}", new Vector2(x, y), 11, color);
+            y += 16f;
         }
     }
 
@@ -183,6 +244,15 @@ public partial class Hud : Control
             string tag = string.IsNullOrEmpty(weapon.EffectName) ? "兵器" : weapon.EffectName;
             Text(tag, new Vector2(x + width - 100f, y + 24f), 11, new Color(Palette.Cinnabar, 0.8f),
                 HorizontalAlignment.Right, 88f);
+
+            string costText = Player.Progress.IsQiRefining(Game.Config)
+                ? "练气 · 无灵力效果"
+                : $"耗灵 {Player.AttackSpiritCost:0.0} / {weapon.SpiritCostPct * 100f:0.#}%";
+            Color costColor = Player.Progress.IsQiRefining(Game.Config)
+                ? new Color(Palette.Ink, 0.4f)
+                : new Color(Palette.Jade, 0.8f);
+            Text(costText, new Vector2(x + width - 150f, y + 72f), 10, costColor,
+                HorizontalAlignment.Right, 138f);
         }
         else
         {
@@ -238,13 +308,14 @@ public partial class Hud : Control
             "右键 · 移动",
             "左键 · 攻击（长按蓄力）",
             "E · 拾取 / 更换兵器",
+            "灵力球 · 靠近自动采集",
         };
 
         float y = Size.Y - 100f;
         foreach (string line in lines)
         {
             Text(line, new Vector2(28f, y), 13, new Color(Palette.Ink, 0.45f));
-            y += 20f;
+            y += 19f;
         }
     }
 
@@ -253,10 +324,13 @@ public partial class Hud : Control
         if (Player.Health > 0) return;
 
         DrawRect(new Rect2(Vector2.Zero, Size), new Color(0.07f, 0.07f, 0.06f, 0.34f));
-        Text("道 心 破 碎", new Vector2(0f, Size.Y * 0.44f), 46, new Color(Palette.Cinnabar, 0.95f),
+        Text("道 心 破 碎", new Vector2(0f, Size.Y * 0.42f), 46, new Color(Palette.Cinnabar, 0.95f),
             HorizontalAlignment.Center, Size.X);
-        Text("正在重整旗鼓……", new Vector2(0f, Size.Y * 0.44f + 46f), 18,
+        Text("修为清零 · 重回练气一层 · 装备保留",
+            new Vector2(0f, Size.Y * 0.42f + 40f), 18,
             new Color(Palette.PaperLight, 0.9f), HorizontalAlignment.Center, Size.X);
+        Text("正在重整旗鼓……", new Vector2(0f, Size.Y * 0.42f + 70f), 15,
+            new Color(Palette.PaperLight, 0.7f), HorizontalAlignment.Center, Size.X);
     }
 
     private void Text(string content, Vector2 position, int fontSize, Color color,

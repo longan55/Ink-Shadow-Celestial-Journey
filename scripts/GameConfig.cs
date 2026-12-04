@@ -27,6 +27,9 @@ public sealed class WeaponConfig
     public float DotDuration = 3f;          // 弓：持续伤害总时长（秒）
     public float DotInterval = 0.5f;        // 弓：持续伤害间隔（秒）
 
+    /// <summary>筑基及以上每次攻击消耗当前灵力上限的比例。</summary>
+    public float SpiritCostPct = 0.03f;
+
     public string EffectName => Effect switch
     {
         "pierce" => "穿透",
@@ -70,6 +73,18 @@ public sealed class GameConfig
 
     public readonly List<WeaponConfig> Weapons = new();
     public readonly List<SpiritRootConfig> SpiritRoots = new();
+    public readonly List<EquipmentConfig> Equipment = new();
+    public CultivationConfig Cultivation = new();
+    public AppearanceConfig Appearance = AppearanceConfig.CreateDefault();
+
+    public EquipmentConfig? EquipmentById(string id)
+    {
+        foreach (EquipmentConfig item in Equipment)
+        {
+            if (item.Id == id) return item;
+        }
+        return null;
+    }
 
     public WeaponConfig? WeaponById(string id)
     {
@@ -192,6 +207,149 @@ public sealed class GameConfig
             }
         }
 
+        if (root.ContainsKey("cultivation") && root["cultivation"].VariantType == Variant.Type.Dictionary)
+        {
+            var cultivation = root["cultivation"].AsGodotDictionary();
+            config.Cultivation.TalentMin = Mathf.Max(0.1f, ReadFloat(cultivation, "talent_min", config.Cultivation.TalentMin));
+            config.Cultivation.TalentMax = Mathf.Max(config.Cultivation.TalentMin,
+                ReadFloat(cultivation, "talent_max", config.Cultivation.TalentMax));
+            config.Cultivation.SpiritToExpRate = Mathf.Max(0f, ReadFloat(cultivation, "spirit_to_exp_rate", config.Cultivation.SpiritToExpRate));
+            config.Cultivation.RegenPerCap = Mathf.Max(0f, ReadFloat(cultivation, "regen_per_cap", config.Cultivation.RegenPerCap));
+            config.Cultivation.KillSpiritPct = Mathf.Max(0f, ReadFloat(cultivation, "kill_spirit_pct", config.Cultivation.KillSpiritPct));
+            config.Cultivation.OrbSpiritPct = Mathf.Max(0f, ReadFloat(cultivation, "orb_spirit_pct", config.Cultivation.OrbSpiritPct));
+            config.Cultivation.NoSpiritDamageMultiplier = Mathf.Clamp(
+                ReadFloat(cultivation, "no_spirit_damage_multiplier", config.Cultivation.NoSpiritDamageMultiplier), 0.1f, 1f);
+            config.Cultivation.EquipmentDropChance = Mathf.Clamp(
+                ReadFloat(cultivation, "equipment_drop_chance", config.Cultivation.EquipmentDropChance), 0f, 1f);
+            config.Cultivation.OrbMax = Mathf.Max(0, ReadInt(cultivation, "orb_max", config.Cultivation.OrbMax));
+            config.Cultivation.OrbSpawnMin = Mathf.Max(0.5f, ReadFloat(cultivation, "orb_spawn_min", config.Cultivation.OrbSpawnMin));
+            config.Cultivation.OrbSpawnMax = Mathf.Max(config.Cultivation.OrbSpawnMin,
+                ReadFloat(cultivation, "orb_spawn_max", config.Cultivation.OrbSpawnMax));
+            config.Cultivation.OrbLifetime = Mathf.Max(2f, ReadFloat(cultivation, "orb_lifetime", config.Cultivation.OrbLifetime));
+
+            if (cultivation.ContainsKey("quality_weights")
+                && cultivation["quality_weights"].VariantType == Variant.Type.Dictionary)
+            {
+                var weights = cultivation["quality_weights"].AsGodotDictionary();
+                config.Cultivation.QualityNormal = Mathf.Max(0f, ReadFloat(weights, "normal", config.Cultivation.QualityNormal));
+                config.Cultivation.QualityFine = Mathf.Max(0f, ReadFloat(weights, "fine", config.Cultivation.QualityFine));
+                config.Cultivation.QualityExcellent = Mathf.Max(0f, ReadFloat(weights, "excellent", config.Cultivation.QualityExcellent));
+            }
+
+            if (cultivation.ContainsKey("stages") && cultivation["stages"].VariantType == Variant.Type.Array)
+            {
+                config.Cultivation.Stages.Clear();
+                foreach (Variant item in cultivation["stages"].AsGodotArray())
+                {
+                    if (item.VariantType != Variant.Type.Dictionary) continue;
+                    var dict = item.AsGodotDictionary();
+                    config.Cultivation.Stages.Add(new StageConfig
+                    {
+                        Order = ReadInt(dict, "order", 1),
+                        Level = ReadInt(dict, "level", 1),
+                        Realm = ReadString(dict, "realm", "练气"),
+                        RealmId = ReadString(dict, "realm_id", "qi"),
+                        Stage = ReadString(dict, "stage", "一层"),
+                        Scale = Mathf.Max(0.01f, ReadFloat(dict, "scale", 0.16f)),
+                        MoveScale = Mathf.Max(0.1f, ReadFloat(dict, "move_scale", 0.78f)),
+                        SpiritCap = Mathf.Max(1f, ReadFloat(dict, "spirit_cap", 40f)),
+                        ExpNext = Mathf.Max(0f, ReadFloat(dict, "exp_next", 80f)),
+                    });
+                }
+            }
+
+            if (config.Cultivation.Stages.Count == 0) config.AddDefaultStages();
+        }
+
+        if (root.ContainsKey("equipment") && root["equipment"].VariantType == Variant.Type.Array)
+        {
+            foreach (Variant item in root["equipment"].AsGodotArray())
+            {
+                if (item.VariantType != Variant.Type.Dictionary) continue;
+                var dict = item.AsGodotDictionary();
+                string slotId = ReadString(dict, "slot", "top");
+                string colorHex = ReadString(dict, "color", "#DCD3BE");
+                config.Equipment.Add(new EquipmentConfig
+                {
+                    Id = ReadString(dict, "id", "equipment"),
+                    Name = ReadString(dict, "name", "无名衣物"),
+                    SlotId = slotId,
+                    Slot = EquipmentText.ParseSlot(slotId),
+                    Realm = ReadString(dict, "realm", "练气"),
+                    RealmId = ReadString(dict, "realm_id", "qi"),
+                    RealmOrder = ReadInt(dict, "realm_order", 1),
+                    ColorHex = colorHex,
+                    Color = Color.FromHtml(colorHex),
+                    Style = ReadString(dict, "style", "robe"),
+                    Effect = ReadString(dict, "effect", ""),
+                    MovePct = ReadFloat(dict, "move_pct", 0f),
+                    SpiritPct = ReadFloat(dict, "spirit_pct", 0f),
+                    RegenPct = ReadFloat(dict, "regen_pct", 0f),
+                    HpPct = ReadFloat(dict, "hp_pct", 0f),
+                    DamagePct = ReadFloat(dict, "damage_pct", 0f),
+                    Dr = ReadFloat(dict, "dr", 0f),
+                    Crit = ReadFloat(dict, "crit", 0f),
+                });
+            }
+        }
+
+        if (root.ContainsKey("appearance") && root["appearance"].VariantType == Variant.Type.Dictionary)
+        {
+            var appearance = root["appearance"].AsGodotDictionary();
+            var parsed = new AppearanceConfig();
+            if (appearance.ContainsKey("genders"))
+            {
+                foreach (Variant item in appearance["genders"].AsGodotArray())
+                {
+                    if (item.VariantType == Variant.Type.String) parsed.Genders.Add(item.AsString());
+                }
+            }
+            if (appearance.ContainsKey("hairs"))
+            {
+                foreach (Variant item in appearance["hairs"].AsGodotArray())
+                {
+                    if (item.VariantType == Variant.Type.String) parsed.Hairs.Add(item.AsString());
+                }
+            }
+            if (appearance.ContainsKey("clothing_colors"))
+            {
+                foreach (Variant item in appearance["clothing_colors"].AsGodotArray())
+                {
+                    if (item.VariantType != Variant.Type.Dictionary) continue;
+                    var dict = item.AsGodotDictionary();
+                    string hex = ReadString(dict, "color", "#DCD3BE");
+                    parsed.Colors.Add(new AppearanceColorConfig
+                    {
+                        Id = ReadString(dict, "id", "ink"),
+                        Name = ReadString(dict, "name", "玄墨"),
+                        Color = Color.FromHtml(hex),
+                    });
+                }
+            }
+            if (appearance.ContainsKey("clothing_styles"))
+            {
+                foreach (Variant item in appearance["clothing_styles"].AsGodotArray())
+                {
+                    if (item.VariantType != Variant.Type.Dictionary) continue;
+                    var dict = item.AsGodotDictionary();
+                    parsed.Styles.Add(new AppearanceStyleConfig
+                    {
+                        Id = ReadString(dict, "id", "robe"),
+                        Name = ReadString(dict, "name", "宽松长袍"),
+                        MovePct = ReadFloat(dict, "move_pct", 0f),
+                        SpiritPct = ReadFloat(dict, "spirit_pct", 0f),
+                        RegenPct = ReadFloat(dict, "regen_pct", 0f),
+                    });
+                }
+            }
+            config.Appearance = parsed;
+            if (config.Appearance.Colors.Count == 0 || config.Appearance.Styles.Count == 0
+                || config.Appearance.Genders.Count == 0 || config.Appearance.Hairs.Count == 0)
+            {
+                config.Appearance = AppearanceConfig.CreateDefault();
+            }
+        }
+
         if (root.ContainsKey("combat"))
         {
             var combat = root["combat"].AsGodotDictionary();
@@ -221,6 +379,7 @@ public sealed class GameConfig
                     Range = Mathf.Max(1f, ReadFloat(dict, "range", 760f)),
                     ProjectileScale = Mathf.Max(0.1f, ReadFloat(dict, "projectile_scale", 1f)),
                     Tint = Color.FromHtml(ReadString(dict, "tint", "#4E7F6A")),
+                    SpiritCostPct = Mathf.Clamp(ReadFloat(dict, "spirit_cost_pct", 0.03f), 0f, 1f),
                 };
 
                 if (dict.ContainsKey("effect") && dict["effect"].VariantType == Variant.Type.Dictionary)
@@ -244,42 +403,121 @@ public sealed class GameConfig
 
         if (config.SpiritRoots.Count == 0) config.AddDefaultRoots();
         if (config.Weapons.Count == 0) config.AddDefaults();
+        if (config.Cultivation.Stages.Count == 0) config.AddDefaultStages();
+        if (config.Equipment.Count == 0) config.AddDefaultEquipment();
         return config;
     }
 
     private void AddDefaults()
     {
         if (SpiritRoots.Count == 0) AddDefaultRoots();
+        if (Cultivation.Stages.Count == 0) AddDefaultStages();
+        if (Equipment.Count == 0) AddDefaultEquipment();
         Weapons.Add(new WeaponConfig
         {
             Id = "bow", Name = "灵弓", Description = "以气为弦，化墨为箭｜箭附蚀伤",
-            Tint = Palette.Jade, Effect = "dot",
+            Tint = Palette.Jade, Effect = "dot", SpiritCostPct = 0.025f,
             DotDamage = 6f, DotDuration = 3f, DotInterval = 0.5f,
         });
         Weapons.Add(new WeaponConfig
         {
             Id = "sword", Name = "青锋剑", Description = "飞剑出鞘，寒光一线｜穿云裂石",
-            Tint = new Color("#4A6B7C"), Effect = "pierce",
+            Tint = new Color("#4A6B7C"), Effect = "pierce", SpiritCostPct = 0.03f,
             PierceCount = 2, PierceFalloff = 0.8f,
         });
         Weapons.Add(new WeaponConfig
         {
             Id = "dao", Name = "斩魂刀", Description = "刀走偏锋，力劈山河｜重伤易伤",
-            Tint = Palette.Cinnabar, Effect = "wound",
+            Tint = Palette.Cinnabar, Effect = "wound", SpiritCostPct = 0.035f,
             WoundBonus = 0.25f, WoundDuration = 4f,
         });
         Weapons.Add(new WeaponConfig
         {
             Id = "hammer", Name = "震岳锤", Description = "一锤定音，山石俱裂｜震魂眩晕",
-            Tint = new Color("#7A5A34"), Effect = "stun",
+            Tint = new Color("#7A5A34"), Effect = "stun", SpiritCostPct = 0.045f,
             StunDuration = 0.8f, Knockback = 260f,
         });
         Weapons.Add(new WeaponConfig
         {
             Id = "staff", Name = "青竹棍", Description = "棍扫千军，竹影随风｜横扫击退",
-            Tint = new Color("#5F7F4F"), Effect = "knockback",
+            Tint = new Color("#5F7F4F"), Effect = "knockback", SpiritCostPct = 0.04f,
             Knockback = 1150f,
         });
+    }
+
+    /// <summary>境界表兜底，数值与 weapons.json 保持一致。</summary>
+    private void AddDefaultStages()
+    {
+        Cultivation.Stages.Clear();
+
+        void Add(int order, int level, string realm, string realmId, string stage,
+            float scale, float moveScale, float cap, float expNext)
+        {
+            Cultivation.Stages.Add(new StageConfig
+            {
+                Order = order, Level = level, Realm = realm, RealmId = realmId, Stage = stage,
+                Scale = scale, MoveScale = moveScale, SpiritCap = cap, ExpNext = expNext,
+            });
+        }
+
+        Add(1, 1, "练气", "qi", "一层", 0.16f, 0.78f, 40f, 80f);
+        Add(2, 2, "练气", "qi", "二层", 0.20f, 0.80f, 50f, 110f);
+        Add(3, 3, "练气", "qi", "三层", 0.25f, 0.82f, 62f, 150f);
+        Add(4, 4, "练气", "qi", "四层", 0.31f, 0.84f, 76f, 200f);
+        Add(5, 5, "练气", "qi", "五层", 0.38f, 0.86f, 92f, 270f);
+        Add(6, 6, "练气", "qi", "六层", 0.46f, 0.88f, 110f, 600f);
+        Add(7, 8, "筑基", "foundation", "初期", 0.85f, 0.96f, 200f, 900f);
+        Add(8, 9, "筑基", "foundation", "中期", 1.00f, 1.00f, 260f, 1400f);
+        Add(9, 10, "筑基", "foundation", "后期", 1.18f, 1.04f, 330f, 3600f);
+        Add(10, 12, "结丹", "core", "初期", 2.20f, 1.12f, 800f, 4800f);
+        Add(11, 13, "结丹", "core", "中期", 2.60f, 1.16f, 1050f, 6400f);
+        Add(12, 14, "结丹", "core", "后期", 3.10f, 1.20f, 1350f, 18000f);
+        Add(13, 19, "元婴", "nascent", "初期", 6.00f, 1.30f, 3600f, 24000f);
+        Add(14, 20, "元婴", "nascent", "中期", 7.20f, 1.34f, 4600f, 32000f);
+        Add(15, 21, "元婴", "nascent", "后期", 8.60f, 1.38f, 5800f, 42000f);
+        Add(16, 22, "元婴", "nascent", "后期巅峰", 10.20f, 1.42f, 7200f, 56000f);
+        Add(17, 23, "元婴", "nascent", "圆满", 12.00f, 1.46f, 9000f, 0f);
+    }
+
+    /// <summary>20 件服装兜底：5 槽位 × 4 大境界，品质统一按优良基准。</summary>
+    private void AddDefaultEquipment()
+    {
+        Equipment.Clear();
+
+        void Add(string id, string name, string slot, string realm, int order, string color,
+            string style, string effect, float move = 0f, float spirit = 0f, float regen = 0f,
+            float hp = 0f, float damage = 0f, float dr = 0f, float crit = 0f)
+        {
+            Equipment.Add(new EquipmentConfig
+            {
+                Id = id, Name = name, SlotId = slot, Slot = EquipmentText.ParseSlot(slot),
+                Realm = realm, RealmId = realm, RealmOrder = order,
+                ColorHex = color, Color = Color.FromHtml(color), Style = style, Effect = effect,
+                MovePct = move, SpiritPct = spirit, RegenPct = regen, HpPct = hp,
+                DamagePct = damage, Dr = dr, Crit = crit,
+            });
+        }
+
+        Add("qi_top_robe", "青布道袍", "top", "qi", 1, "#8A7A63", "robe", "静修", move: -0.02f, spirit: 0.05f);
+        Add("foundation_top_cloud", "云纹法衣", "top", "foundation", 2, "#4E7F6A", "cloud", "聚灵", move: -0.03f, spirit: 0.08f, regen: 0.06f);
+        Add("core_top_glow", "玄光羽衣", "top", "core", 3, "#6B4F82", "cloud", "玄光", move: -0.04f, spirit: 0.10f, regen: 0.08f);
+        Add("nascent_top_void", "太虚仙袍", "top", "nascent", 4, "#D8C48A", "robe", "太虚", move: -0.05f, spirit: 0.14f, regen: 0.12f);
+        Add("qi_bottom_pants", "麻布长裤", "bottom", "qi", 1, "#8A7A63", "pants", "", move: 0.02f);
+        Add("foundation_bottom_tight", "灵纹束裤", "bottom", "foundation", 2, "#4E7F6A", "pants", "束缚", move: 0.03f, dr: 0.01f);
+        Add("core_bottom_jade", "玄玉战裙", "bottom", "core", 3, "#6B4F82", "skirt", "玉护", move: 0.04f, dr: 0.02f);
+        Add("nascent_bottom_galaxy", "星河云裳", "bottom", "nascent", 4, "#D8C48A", "skirt", "星河", move: 0.05f, dr: 0.03f);
+        Add("qi_head_wood", "木簪", "head", "qi", 1, "#8A6B45", "pin", "簪", crit: 0.01f);
+        Add("foundation_head_jade", "玉冠", "head", "foundation", 2, "#4E7F6A", "crown", "玉冠", regen: 0.03f, crit: 0.02f);
+        Add("core_head_purple", "紫金冠", "head", "core", 3, "#7C5AA0", "crown", "紫金", damage: 0.02f, crit: 0.03f);
+        Add("nascent_head_lotus", "太清莲冠", "head", "nascent", 4, "#D8C48A", "crown", "莲冠", damage: 0.04f, crit: 0.04f);
+        Add("qi_cloak_cloth", "粗布披风", "cloak", "qi", 1, "#8A7A63", "cloak", "粗布", dr: 0.01f);
+        Add("foundation_cloak_crane", "灵鹤披风", "cloak", "foundation", 2, "#4E7F6A", "cloak", "鹤羽", move: 0.02f, dr: 0.02f);
+        Add("core_cloak_thunder", "雷纹大氅", "cloak", "core", 3, "#6B4F82", "cloak", "雷纹", move: 0.03f, damage: 0.02f, dr: 0.03f);
+        Add("nascent_cloak_nine", "九霄羽氅", "cloak", "nascent", 4, "#D8C48A", "cloak", "九霄", move: 0.04f, damage: 0.04f, dr: 0.04f);
+        Add("qi_shoes_cloth", "布履", "shoes", "qi", 1, "#8A7A63", "shoes", "布履", move: 0.03f);
+        Add("foundation_shoes_cloud", "踏云靴", "shoes", "foundation", 2, "#4E7F6A", "shoes", "踏云", move: 0.05f);
+        Add("core_shoes_wind", "疾风战靴", "shoes", "core", 3, "#6B4F82", "shoes", "疾风", move: 0.07f, crit: 0.01f);
+        Add("nascent_shoes_void", "虚空云履", "shoes", "nascent", 4, "#D8C48A", "shoes", "虚空", move: 0.09f, crit: 0.02f);
     }
 
     /// <summary>配置缺失时的灵根兜底，数值与 weapons.json 保持一致。</summary>
@@ -300,7 +538,7 @@ public sealed class GameConfig
         SpiritRoots.Add(new SpiritRootConfig
         {
             Id = "water", Name = "水灵根", Element = "水", Summary = "灵力 +50 · 回复 +3/s",
-            Description = "上善若水，灵息护体。灵力上限 +50，灵力回复 +3/秒；灵力可抵挡伤害。",
+            Description = "上善若水，灵息绵长。灵力上限 +50，灵力回复 +3/秒。",
             Color = new Color("#3E6E8C"), MaxSpiritAdd = 50f, SpiritRegenAdd = 3f,
         });
         SpiritRoots.Add(new SpiritRootConfig
