@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="EquipmentData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/assets/EquipmentData.cs" id="1_eq"]
+
+[resource]
+script = ExtResource("1_eq")
+Id = "armor_nascent"
+Name = "太虚仙袍"
+SlotId = "armor"
+Tier = 4
+Realm = "元婴"
+RealmId = "nascent"
+Shape = "robe"
+ColorHex = "#D8C48A"
+EffectName = "太虚"
+MovePct = -0.02
+SpiritPct = 0.0
+RegenPct = 0.0
+HpPct = 0.375
+DamagePct = 0.0
+Dr = 0.15
+Crit = 0.0
+Capacity = 0

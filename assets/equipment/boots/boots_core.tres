@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="EquipmentData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/assets/EquipmentData.cs" id="1_eq"]
+
+[resource]
+script = ExtResource("1_eq")
+Id = "boots_core"
+Name = "疾风战靴"
+SlotId = "boots"
+Tier = 3
+Realm = "结丹"
+RealmId = "core"
+Shape = "robe"
+ColorHex = "#6B4F82"
+EffectName = "御风"
+MovePct = 0.132
+SpiritPct = 0.0
+RegenPct = 0.0
+HpPct = 0.0
+DamagePct = 0.0
+Dr = 0.0
+Crit = 0.044
+Capacity = 0

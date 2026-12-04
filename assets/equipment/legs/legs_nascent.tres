@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="EquipmentData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/assets/EquipmentData.cs" id="1_eq"]
+
+[resource]
+script = ExtResource("1_eq")
+Id = "legs_nascent"
+Name = "星河云裳"
+SlotId = "legs"
+Tier = 4
+Realm = "元婴"
+RealmId = "nascent"
+Shape = "robe"
+ColorHex = "#D8C48A"
+EffectName = "星河"
+MovePct = 0.15
+SpiritPct = 0.0
+RegenPct = 0.0
+HpPct = 0.0
+DamagePct = 0.0
+Dr = 0.075
+Crit = 0.0
+Capacity = 0

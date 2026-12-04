@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/assets/EnemyData.cs" id="1_en"]
+
+[resource]
+script = ExtResource("1_en")
+Id = "cursed_shade"
+Name = "咒影"
+Description = "缠满咒文的幽影，出手带蚀。"
+RealmId = "foundation"
+Tier = 2
+Shape = "wraith"
+BodyHex = "#2C2836"
+AccentHex = "#7C67C4"
+Scale = 1.0
+HealthMul = 0.94
+DamageMul = 1.08
+SpeedMul = 1.04
+Weight = 1.5

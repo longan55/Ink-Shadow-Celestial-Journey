@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="EquipmentData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/assets/EquipmentData.cs" id="1_eq"]
+
+[resource]
+script = ExtResource("1_eq")
+Id = "pouch_foundation"
+Name = "灵纹袋"
+SlotId = "pouch"
+Tier = 2
+Realm = "筑基"
+RealmId = "foundation"
+Shape = "robe"
+ColorHex = "#4E7F6A"
+EffectName = "灵纹"
+MovePct = 0.0
+SpiritPct = 0.066
+RegenPct = 0.044
+HpPct = 0.0
+DamagePct = 0.0
+Dr = 0.0
+Crit = 0.0
+Capacity = 8

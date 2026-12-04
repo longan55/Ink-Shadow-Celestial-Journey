@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/assets/EnemyData.cs" id="1_en"]
+
+[resource]
+script = ExtResource("1_en")
+Id = "faceless_shade"
+Name = "无面幽影"
+Description = "没有面目的幽影，疾行如风。"
+RealmId = "nascent"
+Tier = 4
+Shape = "ghost"
+BodyHex = "#20262A"
+AccentHex = "#4E7F6A"
+Scale = 1.12
+HealthMul = 0.96
+DamageMul = 1.16
+SpeedMul = 1.22
+Weight = 1.5

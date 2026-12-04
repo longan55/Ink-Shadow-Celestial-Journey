@@ -76,12 +76,10 @@ public sealed class PlayerStats
         float talent = Mathf.Max(0.1f, progress?.Talent ?? 1f);
         float scale = Mathf.Max(0.01f, stage.Scale);
         EquipmentLoadout loadout = progress?.Loadout ?? new EquipmentLoadout();
-        AppearanceState appearance = progress?.Appearance ?? new AppearanceState();
-        AppearanceStyleConfig? style = config.Appearance.StyleById(appearance.StyleId);
 
-        float movePct = loadout.MovePct + (style?.MovePct ?? 0f);
-        float spiritPct = loadout.SpiritPct + (style?.SpiritPct ?? 0f);
-        float regenPct = loadout.RegenPct + (style?.RegenPct ?? 0f);
+        float movePct = loadout.MovePct;
+        float spiritPct = loadout.SpiritPct;
+        float regenPct = loadout.RegenPct;
 
         float movePoints = config.MovementSpeed * stage.MoveScale * talent * (1f + movePct)
                            + (active?.MoveSpeedAdd ?? 0f);
@@ -121,5 +119,9 @@ public static class RunState
 {
     public static string SelectedSpiritRootId = "metal";
     public static AppearanceState SelectedAppearance = new();
+    public static int SelectedStageIndex;
+    /// <summary>大厅中配置好的装备与兵器，新开一世时带入。</summary>
+    public static EquipmentLoadout SelectedLoadout = new();
+    public static string SelectedWeaponId = "";
     public static bool ContinueRequested;
 }

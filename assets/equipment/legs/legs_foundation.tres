@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="EquipmentData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/assets/EquipmentData.cs" id="1_eq"]
+
+[resource]
+script = ExtResource("1_eq")
+Id = "legs_foundation"
+Name = "灵纹束裤"
+SlotId = "legs"
+Tier = 2
+Realm = "筑基"
+RealmId = "foundation"
+Shape = "robe"
+ColorHex = "#4E7F6A"
+EffectName = "束缚"
+MovePct = 0.044
+SpiritPct = 0.0
+RegenPct = 0.0
+HpPct = 0.0
+DamagePct = 0.0
+Dr = 0.022
+Crit = 0.0
+Capacity = 0

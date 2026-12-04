@@ -29,9 +29,13 @@ public partial class Main : Node2D
     private float _shakePower;
     private float _deathTimer = -1f;
     private float _orbTimer = 2.5f;
+    private float _reinforceTimer = 3f;
     private float _savedSpirit = -1f;
 
     public bool IsPlayerAlive => Player != null && Player.Health > 0;
+
+    /// <summary>场上目标妖兽数量：随境界推进缓慢增加。</summary>
+    private int TargetEnemyCount => 7 + Mathf.Min(5, Progress.StageIndex / 3);
 
     public override void _Ready()
     {
@@ -114,7 +118,7 @@ public partial class Main : Node2D
 
         SpawnStartingPickups();
 
-        for (int i = 0; i < 8; i++) SpawnEnemy();
+        for (int i = 0; i < TargetEnemyCount; i++) SpawnEnemy();
         _orbTimer = _rng.RandfRange(Config.Cultivation.OrbSpawnMin, Config.Cultivation.OrbSpawnMax);
         SpawnSpiritOrb();
         SpawnSpiritOrb();
@@ -134,6 +138,14 @@ public partial class Main : Node2D
                 _respawnTimers.RemoveAt(i);
                 SpawnEnemy();
             }
+        }
+
+        // 数量随境界缓慢提升：未达标时定期补充，不会瞬间刷满。
+        _reinforceTimer -= dt;
+        if (_reinforceTimer <= 0f)
+        {
+            _reinforceTimer = 4.5f;
+            if (Enemies.Count < TargetEnemyCount) SpawnEnemy();
         }
 
         if (Player != null && Player.Alive && Config.Cultivation.OrbMax > 0)
@@ -176,13 +188,14 @@ public partial class Main : Node2D
     public void SpawnEnemy()
     {
         Vector2 position = RandomPointAwayFromPlayer(430f);
+        StageConfig stage = ChooseEnemyStage();
         var enemy = new Enemy
         {
             Name = "Enemy",
             Game = this,
             ZIndex = 5,
         };
-        enemy.Setup(this, ChooseEnemyStage());
+        enemy.Setup(this, stage, ChooseEnemyKind(stage));
         enemy.Position = position;
         _entityLayer.AddChild(enemy);
         Enemies.Add(enemy);
@@ -190,20 +203,42 @@ public partial class Main : Node2D
         InkBurst.Spawn(FxLayer, position, Palette.Ink, 8, 0.9f);
     }
 
-    /// <summary>怪物境界跟随玩家：同阶 70%，低一阶 15%，高一阶 15%，不跨大境界。</summary>
+    /// <summary>怪物境界略微滞后于玩家：多为低一小境界，晋级后能稳压一头。</summary>
     private StageConfig ChooseEnemyStage()
     {
         StageConfig current = Progress.Stage(Config);
-        int start = Config.Cultivation.RealmStart(current.RealmId);
         int end = Config.Cultivation.RealmEnd(current.RealmId);
-        int index = Progress.StageIndex;
+        int floor = Mathf.Max(0, Progress.StageIndex - 2);
 
         float roll = _rng.Randf();
-        if (roll < 0.15f) index--;
-        else if (roll < 0.30f) index++;
-
-        index = Mathf.Clamp(index, start, end);
+        int offset = roll < 0.5f ? -1 : roll < 0.82f ? 0 : 1;
+        int index = Mathf.Clamp(Progress.StageIndex + offset, floor, end);
         return Config.Cultivation.StageAt(index) ?? current;
+    }
+
+    /// <summary>在该境界的妖兽里按权重随机挑选一种。</summary>
+    private EnemyConfig ChooseEnemyKind(StageConfig stage)
+    {
+        EnemyConfig? picked = null;
+        float total = 0f;
+        foreach (EnemyConfig kind in Config.Enemies)
+        {
+            if (kind.RealmId != stage.RealmId) continue;
+            total += Mathf.Max(0.01f, kind.Weight);
+        }
+
+        if (total <= 0f)
+            return Config.Enemies.Count > 0 ? Config.Enemies[0] : EnemyConfig.Default;
+
+        float roll = _rng.RandfRange(0f, total);
+        foreach (EnemyConfig kind in Config.Enemies)
+        {
+            if (kind.RealmId != stage.RealmId) continue;
+            picked = kind;
+            roll -= Mathf.Max(0.01f, kind.Weight);
+            if (roll <= 0f) break;
+        }
+        return picked ?? EnemyConfig.Default;
     }
 
     private void SpawnSpiritOrb()
@@ -232,11 +267,11 @@ public partial class Main : Node2D
     private void SpawnStartingPickups()
     {
         Vector2 center = MapSize / 2f;
-        SpawnPickupById("sword", center + new Vector2(-210f, -100f));
-        SpawnPickupById("dao", center + new Vector2(210f, -100f));
-        SpawnPickupById("hammer", center + new Vector2(-250f, 130f));
-        SpawnPickupById("staff", center + new Vector2(250f, 130f));
-        SpawnPickupById("bow", center + new Vector2(0f, 230f));
+        SpawnPickupById("sword_qi", center + new Vector2(-210f, -100f));
+        SpawnPickupById("dao_qi", center + new Vector2(210f, -100f));
+        SpawnPickupById("hammer_qi", center + new Vector2(-250f, 130f));
+        SpawnPickupById("staff_qi", center + new Vector2(250f, 130f));
+        SpawnPickupById("bow_qi", center + new Vector2(0f, 230f));
     }
 
     private void SpawnPickupById(string id, Vector2 position)
@@ -295,14 +330,18 @@ public partial class Main : Node2D
 
         RunState.ContinueRequested = false;
         float talent = (float)GD.RandRange(Config.Cultivation.TalentMin, Config.Cultivation.TalentMax);
-        return new CultivationState
+        var fresh = new CultivationState
         {
-            StageIndex = 0,
+            StageIndex = Mathf.Clamp(RunState.SelectedStageIndex, 0,
+                Mathf.Max(0, Config.Cultivation.Stages.Count - 1)),
             Exp = 0f,
             Talent = talent,
             SpiritRootId = RunState.SelectedSpiritRootId,
+            WeaponId = RunState.SelectedWeaponId,
             Appearance = RunState.SelectedAppearance.Clone(),
         };
+        foreach (EquippedItem item in RunState.SelectedLoadout.Items) fresh.Loadout.Set(item);
+        return fresh;
     }
 
     private SpiritRootConfig ResolveSpiritRoot()

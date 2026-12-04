@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/assets/WeaponData.cs" id="1_wp"]
+
+[resource]
+script = ExtResource("1_wp")
+Id = "hammer_core"
+Name = "镇魂锤"
+Description = "一锤定音，山石俱裂｜震魂眩晕"
+Category = "hammer"
+Tier = 3
+Realm = "结丹"
+RealmId = "core"
+BaseDamage = 560.0
+ProjectileSpeed = 620.0
+Range = 300.0
+ProjectileScale = 1.15
+SpiritCost = 13.0
+SpiritCostPct = 0.055
+AttackStyle = "qi"
+TintHex = "#7A5A34"
+Effect = "stun"
+PierceCount = 0
+PierceFalloff = 0.8
+WoundBonus = 0.25
+WoundDuration = 4.0
+StunDuration = 1.2
+Knockback = 380.0
+DotDamage = 0.0
+DotDuration = 3.0
+DotInterval = 0.5

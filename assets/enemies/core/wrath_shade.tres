@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/assets/EnemyData.cs" id="1_en"]
+
+[resource]
+script = ExtResource("1_en")
+Id = "wrath_shade"
+Name = "煞影"
+Description = "煞气凝成的细长妖影，爪利如刀。"
+RealmId = "core"
+Tier = 3
+Shape = "wraith"
+BodyHex = "#2A1E24"
+AccentHex = "#B23A2E"
+Scale = 1.04
+HealthMul = 0.92
+DamageMul = 1.22
+SpeedMul = 1.12
+Weight = 1.5

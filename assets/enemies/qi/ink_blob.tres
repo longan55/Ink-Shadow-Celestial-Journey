@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/assets/EnemyData.cs" id="1_en"]
+
+[resource]
+script = ExtResource("1_en")
+Id = "ink_blob"
+Name = "墨魇"
+Description = "最寻常的墨色妖影，动作迟缓，成群出没。"
+RealmId = "qi"
+Tier = 1
+Shape = "blob"
+BodyHex = "#1A1C1A"
+AccentHex = "#C8402F"
+Scale = 1.0
+HealthMul = 0.92
+DamageMul = 0.9
+SpeedMul = 0.92
+Weight = 3.0

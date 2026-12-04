@@ -1,308 +1,380 @@
 {
-  "player": {
-    "movement_speed": 100.0,
-    "movement_pixels_per_point": 2.6,
-    "max_health": 100,
-    "max_spirit": 100,
-    "max_stamina": 100,
-    "attack_speed": 1.0,
-    "crit_rate": 0.0,
-    "crit_effect": 1.0,
-    "spirit_regen": 1.0,
-    "spirit_absorb_per_point": 0.0,
-    "stamina_regen": 24.0,
-    "movement_stamina_cost": 4.0,
-    "charge_stamina_cost": 16.0,
-    "exhausted_move_multiplier": 0.55
-  },
-  "combat": {
-    "attack_interval": 0.35,
-    "charge_max_time": 1.0,
-    "charge_stationary_multiplier": 2.0,
-    "charge_moving_multiplier": 1.6,
-    "unarmed_damage": 26.0,
-    "unarmed_speed": 640.0,
-    "unarmed_range": 430.0,
-    "unarmed_interval": 0.5,
-    "no_spirit_damage_multiplier": 0.65
-  },
-  "spirit_orbs": {
-    "value_min": 10.0,
-    "value_max": 22.0,
-    "lifetime_per_point": 0.35,
-    "min_lifetime": 3.0,
-    "max_lifetime": 14.0,
-    "spawn_interval": 5.0,
-    "max_count": 8,
-    "pickup_radius": 30.0,
-    "spawn_min_distance": 180.0
-  },
-  "cultivation": {
-    "talent_min": 0.8,
-    "talent_max": 1.2,
-    "spirit_to_exp_rate": 1.0,
-    "regen_per_cap": 0.0035,
-    "kill_spirit_pct": 0.06,
-    "orb_spirit_pct": 0.12,
-    "no_spirit_damage_multiplier": 0.65,
-    "death_reset": "full",
-    "equipment_drop_chance": 0.12,
-    "orb_max": 6,
-    "orb_spawn_min": 5.0,
-    "orb_spawn_max": 9.0,
-    "orb_lifetime": 18.0,
-    "quality_weights": {
-      "normal": 0.6,
-      "fine": 0.3,
-      "excellent": 0.1
-    },
-    "stages": [
-      { "order": 1, "level": 1, "realm": "练气", "realm_id": "qi", "stage": "一层", "scale": 0.16, "move_scale": 0.78, "spirit_cap": 40, "exp_next": 80 },
-      { "order": 2, "level": 2, "realm": "练气", "realm_id": "qi", "stage": "二层", "scale": 0.20, "move_scale": 0.80, "spirit_cap": 50, "exp_next": 110 },
-      { "order": 3, "level": 3, "realm": "练气", "realm_id": "qi", "stage": "三层", "scale": 0.25, "move_scale": 0.82, "spirit_cap": 62, "exp_next": 150 },
-      { "order": 4, "level": 4, "realm": "练气", "realm_id": "qi", "stage": "四层", "scale": 0.31, "move_scale": 0.84, "spirit_cap": 76, "exp_next": 200 },
-      { "order": 5, "level": 5, "realm": "练气", "realm_id": "qi", "stage": "五层", "scale": 0.38, "move_scale": 0.86, "spirit_cap": 92, "exp_next": 270 },
-      { "order": 6, "level": 6, "realm": "练气", "realm_id": "qi", "stage": "六层", "scale": 0.46, "move_scale": 0.88, "spirit_cap": 110, "exp_next": 600 },
-      { "order": 7, "level": 8, "realm": "筑基", "realm_id": "foundation", "stage": "初期", "scale": 0.85, "move_scale": 0.96, "spirit_cap": 200, "exp_next": 900 },
-      { "order": 8, "level": 9, "realm": "筑基", "realm_id": "foundation", "stage": "中期", "scale": 1.00, "move_scale": 1.00, "spirit_cap": 260, "exp_next": 1400 },
-      { "order": 9, "level": 10, "realm": "筑基", "realm_id": "foundation", "stage": "后期", "scale": 1.18, "move_scale": 1.04, "spirit_cap": 330, "exp_next": 3600 },
-      { "order": 10, "level": 12, "realm": "结丹", "realm_id": "core", "stage": "初期", "scale": 2.20, "move_scale": 1.12, "spirit_cap": 800, "exp_next": 4800 },
-      { "order": 11, "level": 13, "realm": "结丹", "realm_id": "core", "stage": "中期", "scale": 2.60, "move_scale": 1.16, "spirit_cap": 1050, "exp_next": 6400 },
-      { "order": 12, "level": 14, "realm": "结丹", "realm_id": "core", "stage": "后期", "scale": 3.10, "move_scale": 1.20, "spirit_cap": 1350, "exp_next": 18000 },
-      { "order": 13, "level": 19, "realm": "元婴", "realm_id": "nascent", "stage": "初期", "scale": 6.00, "move_scale": 1.30, "spirit_cap": 3600, "exp_next": 24000 },
-      { "order": 14, "level": 20, "realm": "元婴", "realm_id": "nascent", "stage": "中期", "scale": 7.20, "move_scale": 1.34, "spirit_cap": 4600, "exp_next": 32000 },
-      { "order": 15, "level": 21, "realm": "元婴", "realm_id": "nascent", "stage": "后期", "scale": 8.60, "move_scale": 1.38, "spirit_cap": 5800, "exp_next": 42000 },
-      { "order": 16, "level": 22, "realm": "元婴", "realm_id": "nascent", "stage": "后期巅峰", "scale": 10.20, "move_scale": 1.42, "spirit_cap": 7200, "exp_next": 56000 },
-      { "order": 17, "level": 23, "realm": "元婴", "realm_id": "nascent", "stage": "圆满", "scale": 12.00, "move_scale": 1.46, "spirit_cap": 9000, "exp_next": 0 }
-    ]
-  },
-  "equipment": [
-    { "id": "qi_top_robe", "name": "青布道袍", "slot": "top", "realm": "练气", "realm_id": "qi", "realm_order": 1, "color": "#8A7A63", "style": "robe", "move_pct": -0.02, "spirit_pct": 0.05, "regen_pct": 0, "hp_pct": 0, "damage_pct": 0, "dr": 0, "crit": 0, "effect": "静修" },
-    { "id": "foundation_top_cloud", "name": "云纹法衣", "slot": "top", "realm": "筑基", "realm_id": "foundation", "realm_order": 2, "color": "#4E7F6A", "style": "cloud", "move_pct": -0.03, "spirit_pct": 0.08, "regen_pct": 0.06, "hp_pct": 0, "damage_pct": 0, "dr": 0, "crit": 0, "effect": "聚灵" },
-    { "id": "core_top_glow", "name": "玄光羽衣", "slot": "top", "realm": "结丹", "realm_id": "core", "realm_order": 3, "color": "#6B4F82", "style": "cloud", "move_pct": -0.04, "spirit_pct": 0.10, "regen_pct": 0.08, "hp_pct": 0, "damage_pct": 0, "dr": 0, "crit": 0, "effect": "玄光" },
-    { "id": "nascent_top_void", "name": "太虚仙袍", "slot": "top", "realm": "元婴", "realm_id": "nascent", "realm_order": 4, "color": "#D8C48A", "style": "robe", "move_pct": -0.05, "spirit_pct": 0.14, "regen_pct": 0.12, "hp_pct": 0, "damage_pct": 0, "dr": 0, "crit": 0, "effect": "太虚" },
-    { "id": "qi_bottom_pants", "name": "麻布长裤", "slot": "bottom", "realm": "练气", "realm_id": "qi", "realm_order": 1, "color": "#8A7A63", "style": "pants", "move_pct": 0.02, "spirit_pct": 0, "regen_pct": 0, "hp_pct": 0, "damage_pct": 0, "dr": 0, "crit": 0, "effect": "" },
-    { "id": "foundation_bottom_tight", "name": "灵纹束裤", "slot": "bottom", "realm": "筑基", "realm_id": "foundation", "realm_order": 2, "color": "#4E7F6A", "style": "pants", "move_pct": 0.03, "spirit_pct": 0, "regen_pct": 0, "hp_pct": 0, "damage_pct": 0, "dr": 0.01, "crit": 0, "effect": "束缚" },
-    { "id": "core_bottom_jade", "name": "玄玉战裙", "slot": "bottom", "realm": "结丹", "realm_id": "core", "realm_order": 3, "color": "#6B4F82", "style": "skirt", "move_pct": 0.04, "spirit_pct": 0, "regen_pct": 0, "hp_pct": 0, "damage_pct": 0, "dr": 0.02, "crit": 0, "effect": "玉护" },
-    { "id": "nascent_bottom_galaxy", "name": "星河云裳", "slot": "bottom", "realm": "元婴", "realm_id": "nascent", "realm_order": 4, "color": "#D8C48A", "style": "skirt", "move_pct": 0.05, "spirit_pct": 0, "regen_pct": 0, "hp_pct": 0, "damage_pct": 0, "dr": 0.03, "crit": 0, "effect": "星河" },
-    { "id": "qi_head_wood", "name": "木簪", "slot": "head", "realm": "练气", "realm_id": "qi", "realm_order": 1, "color": "#8A6B45", "style": "pin", "move_pct": 0, "spirit_pct": 0, "regen_pct": 0, "hp_pct": 0, "damage_pct": 0, "dr": 0, "crit": 0.01, "effect": "簪" },
-    { "id": "foundation_head_jade", "name": "玉冠", "slot": "head", "realm": "筑基", "realm_id": "foundation", "realm_order": 2, "color": "#4E7F6A", "style": "crown", "move_pct": 0, "spirit_pct": 0, "regen_pct": 0.03, "hp_pct": 0, "damage_pct": 0, "dr": 0, "crit": 0.02, "effect": "玉冠" },
-    { "id": "core_head_purple", "name": "紫金冠", "slot": "head", "realm": "结丹", "realm_id": "core", "realm_order": 3, "color": "#7C5AA0", "style": "crown", "move_pct": 0, "spirit_pct": 0, "regen_pct": 0, "hp_pct": 0, "damage_pct": 0.02, "dr": 0, "crit": 0.03, "effect": "紫金" },
-    { "id": "nascent_head_lotus", "name": "太清莲冠", "slot": "head", "realm": "元婴", "realm_id": "nascent", "realm_order": 4, "color": "#D8C48A", "style": "crown", "move_pct": 0, "spirit_pct": 0, "regen_pct": 0, "hp_pct": 0, "damage_pct": 0.04, "dr": 0, "crit": 0.04, "effect": "莲冠" },
-    { "id": "qi_cloak_cloth", "name": "粗布披风", "slot": "cloak", "realm": "练气", "realm_id": "qi", "realm_order": 1, "color": "#8A7A63", "style": "cloak", "move_pct": 0, "spirit_pct": 0, "regen_pct": 0, "hp_pct": 0, "damage_pct": 0, "dr": 0.01, "crit": 0, "effect": "粗布" },
-    { "id": "foundation_cloak_crane", "name": "灵鹤披风", "slot": "cloak", "realm": "筑基", "realm_id": "foundation", "realm_order": 2, "color": "#4E7F6A", "style": "cloak", "move_pct": 0.02, "spirit_pct": 0, "regen_pct": 0, "hp_pct": 0, "damage_pct": 0, "dr": 0.02, "crit": 0, "effect": "鹤羽" },
-    { "id": "core_cloak_thunder", "name": "雷纹大氅", "slot": "cloak", "realm": "结丹", "realm_id": "core", "realm_order": 3, "color": "#6B4F82", "style": "cloak", "move_pct": 0.03, "spirit_pct": 0, "regen_pct": 0, "hp_pct": 0, "damage_pct": 0.02, "dr": 0.03, "crit": 0, "effect": "雷纹" },
-    { "id": "nascent_cloak_nine", "name": "九霄羽氅", "slot": "cloak", "realm": "元婴", "realm_id": "nascent", "realm_order": 4, "color": "#D8C48A", "style": "cloak", "move_pct": 0.04, "spirit_pct": 0, "regen_pct": 0, "hp_pct": 0, "damage_pct": 0.04, "dr": 0.04, "crit": 0, "effect": "九霄" },
-    { "id": "qi_shoes_cloth", "name": "布履", "slot": "shoes", "realm": "练气", "realm_id": "qi", "realm_order": 1, "color": "#8A7A63", "style": "shoes", "move_pct": 0.03, "spirit_pct": 0, "regen_pct": 0, "hp_pct": 0, "damage_pct": 0, "dr": 0, "crit": 0, "effect": "布履" },
-    { "id": "foundation_shoes_cloud", "name": "踏云靴", "slot": "shoes", "realm": "筑基", "realm_id": "foundation", "realm_order": 2, "color": "#4E7F6A", "style": "shoes", "move_pct": 0.05, "spirit_pct": 0, "regen_pct": 0, "hp_pct": 0, "damage_pct": 0, "dr": 0, "crit": 0, "effect": "踏云" },
-    { "id": "core_shoes_wind", "name": "疾风战靴", "slot": "shoes", "realm": "结丹", "realm_id": "core", "realm_order": 3, "color": "#6B4F82", "style": "shoes", "move_pct": 0.07, "spirit_pct": 0, "regen_pct": 0, "hp_pct": 0, "damage_pct": 0, "dr": 0, "crit": 0.01, "effect": "疾风" },
-    { "id": "nascent_shoes_void", "name": "虚空云履", "slot": "shoes", "realm": "元婴", "realm_id": "nascent", "realm_order": 4, "color": "#D8C48A", "style": "shoes", "move_pct": 0.09, "spirit_pct": 0, "regen_pct": 0, "hp_pct": 0, "damage_pct": 0, "dr": 0, "crit": 0.02, "effect": "虚空" }
-  ],
-  "appearance": {
-    "genders": ["男", "女"],
-    "hairs": ["长散发", "长扎发", "道士发", "短散发", "寸头", "光头"],
-    "clothing_colors": [
-      { "id": "ink", "name": "玄墨", "color": "#2A2C28" },
-      { "id": "jade", "name": "青碧", "color": "#4E7F6A" },
-      { "id": "cinnabar", "name": "朱砂", "color": "#B23A2E" },
-      { "id": "frost", "name": "霜青", "color": "#7C9A9A" },
-      { "id": "earth", "name": "土黄", "color": "#8A6B45" }
-    ],
-    "clothing_styles": [
-      { "id": "robe", "name": "宽松长袍", "move_pct": -0.06, "spirit_pct": 0.10, "regen_pct": 0.08 },
-      { "id": "tight", "name": "紧身劲装", "move_pct": 0.08, "spirit_pct": -0.04, "regen_pct": -0.02 },
-      { "id": "scholar", "name": "书生长衫", "move_pct": -0.02, "spirit_pct": 0.05, "regen_pct": 0.05 },
-      { "id": "martial", "name": "短打武服", "move_pct": 0.04, "spirit_pct": 0, "regen_pct": 0 },
-      { "id": "cloud", "name": "云纹道衣", "move_pct": 0, "spirit_pct": 0.04, "regen_pct": 0.04 }
-    ]
-  },
-  "spirit_roots": [
-    {
-      "id": "metal",
-      "name": "金灵根",
-      "element": "金",
-      "summary": "暴击 +15%",
-      "description": "锐金之气，锋芒毕露。攻击有 15% 概率造成暴击。",
-      "color": "#B9924A",
-      "implemented": true,
-      "bonuses": { "crit_rate": 0.15 }
-    },
-    {
-      "id": "wood",
-      "name": "木灵根",
-      "element": "木",
-      "summary": "攻速 +20%",
-      "description": "生生不息，出手如风。攻击速度提升 20%。",
-      "color": "#4E7F6A",
-      "implemented": true,
-      "bonuses": { "attack_speed": 0.20 }
-    },
-    {
-      "id": "water",
-      "name": "水灵根",
-      "element": "水",
-      "summary": "灵力 +50 · 回复 +3/s",
-      "description": "上善若水，灵息绵长。灵力上限 +50，灵力回复 +3/秒。",
-      "color": "#3E6E8C",
-      "implemented": true,
-      "bonuses": { "max_spirit": 50.0, "spirit_regen": 3.0 }
-    },
-    {
-      "id": "fire",
-      "name": "火灵根",
-      "element": "火",
-      "summary": "伤害 +15%",
-      "description": "焚天烈焰，灼尽妖邪。造成的伤害提升 15%。",
-      "color": "#B23A2E",
-      "implemented": true,
-      "bonuses": { "damage_bonus": 0.15 }
-    },
-    {
-      "id": "earth",
-      "name": "土灵根",
-      "element": "土",
-      "summary": "气血 +30 · 减伤 10%",
-      "description": "厚土载物，不动如山。气血上限 +30，受到的伤害降低 10%。",
-      "color": "#8A6B45",
-      "implemented": true,
-      "bonuses": { "max_health": 30.0, "damage_reduction": 0.10 }
-    },
-    {
-      "id": "thunder",
-      "name": "雷灵根",
-      "element": "雷",
-      "summary": "麻痹 · 眩晕",
-      "description": "紫电加身，雷息入体。每次命中累积麻痹，积满后令目标眩晕 1.2 秒。",
-      "color": "#7C67C4",
-      "implemented": true,
-      "bonuses": {},
-      "exotic": {
-        "paralysis_per_hit": 25.0,
-        "paralysis_threshold": 100.0,
-        "paralysis_decay": 15.0,
-        "stun_duration": 1.2
-      }
-    },
-    {
-      "id": "wind",
-      "name": "风灵根",
-      "element": "风",
-      "summary": "击退 +60%",
-      "description": "御风逐影，势若奔雷。所有攻击的击退效果提升 60%。",
-      "color": "#4F9E86",
-      "implemented": true,
-      "bonuses": {},
-      "exotic": { "knockback_multiplier": 1.6 }
-    },
-    {
-      "id": "dark",
-      "name": "暗灵根",
-      "element": "暗",
-      "summary": "噬血 · 夺魄",
-      "description": "暗噬精魄，以敌养己。攻击吸取气血与灵力；击杀敌人叠加噬魂，提升伤害与移速。",
-      "color": "#6B3F82",
-      "implemented": true,
-      "bonuses": {},
-      "exotic": {
-        "drain_health_percent": 0.05,
-        "drain_spirit_percent": 0.10,
-        "soul_stack_damage_bonus": 0.02,
-        "soul_stack_move_bonus": 0.01,
-        "soul_max_stacks": 10,
-        "soul_duration": 8.0
-      }
-    }
-  ],
-  "weapons": [
-    {
-      "id": "bow",
-      "name": "灵弓",
-      "description": "以气为弦，化墨为箭｜超远射程 · 箭附蚀伤",
-      "base_damage": 44.0,
-      "projectile_speed": 1250.0,
-      "range": 1500.0,
-      "projectile_scale": 1.0,
-      "spirit_cost": 5.0,
-      "attack_style": "qi",
-      "tint": "#4E7F6A",
-      "spirit_cost_pct": 0.025,
-      "effect": {
-        "type": "dot",
-        "dot_damage": 6.0,
-        "dot_duration": 3.0,
-        "dot_interval": 0.5
-      }
-    },
-    {
-      "id": "sword",
-      "name": "青锋剑",
-      "description": "剑气出鞘，寒光一线｜远距直线 · 穿透",
-      "base_damage": 62.0,
-      "projectile_speed": 1150.0,
-      "range": 980.0,
-      "projectile_scale": 0.95,
-      "spirit_cost": 6.0,
-      "attack_style": "qi",
-      "tint": "#4A6B7C",
-      "spirit_cost_pct": 0.03,
-      "effect": {
-        "type": "pierce",
-        "pierce_count": 2,
-        "pierce_falloff": 0.8
-      }
-    },
-    {
-      "id": "dao",
-      "name": "斩魂刀",
-      "description": "刀气凛冽，力劈山河｜中距直线 · 重伤",
-      "base_damage": 76.0,
-      "projectile_speed": 900.0,
-      "range": 620.0,
-      "projectile_scale": 1.05,
-      "spirit_cost": 7.0,
-      "attack_style": "qi",
-      "tint": "#8C3A2E",
-      "spirit_cost_pct": 0.035,
-      "effect": {
-        "type": "wound",
-        "wound_bonus": 0.25,
-        "wound_duration": 4.0
-      }
-    },
-    {
-      "id": "hammer",
-      "name": "震岳锤",
-      "description": "锤罡破空，山石俱裂｜近距直线 · 眩晕",
-      "base_damage": 112.0,
-      "projectile_speed": 620.0,
-      "range": 300.0,
-      "projectile_scale": 1.3,
-      "spirit_cost": 9.0,
-      "attack_style": "qi",
-      "tint": "#7A5A34",
-      "spirit_cost_pct": 0.045,
-      "effect": {
-        "type": "stun",
-        "stun_duration": 0.8,
-        "knockback": 260.0
-      }
-    },
-    {
-      "id": "staff",
-      "name": "青竹棍",
-      "description": "棍随意长，直取敌身｜伸长戳击 · 强力击退",
-      "base_damage": 54.0,
-      "projectile_speed": 780.0,
-      "range": 320.0,
-      "projectile_scale": 1.1,
-      "spirit_cost": 8.0,
-      "attack_style": "thrust",
-      "tint": "#5F7F4F",
-      "spirit_cost_pct": 0.04,
-      "effect": {
-        "type": "knockback",
-        "knockback": 1150.0
-      }
-    }
-  ]
+    "player":  {
+                   "movement_speed":  100.0,
+                   "movement_pixels_per_point":  2.6,
+                   "max_health":  100,
+                   "max_spirit":  100,
+                   "max_stamina":  100,
+                   "attack_speed":  1.0,
+                   "crit_rate":  0.0,
+                   "crit_effect":  1.0,
+                   "spirit_regen":  1.0,
+                   "spirit_absorb_per_point":  0.0,
+                   "stamina_regen":  24.0,
+                   "movement_stamina_cost":  4.0,
+                   "charge_stamina_cost":  16.0,
+                   "exhausted_move_multiplier":  0.55
+               },
+    "combat":  {
+                   "attack_interval":  0.35,
+                   "charge_max_time":  1.0,
+                   "charge_stationary_multiplier":  2.0,
+                   "charge_moving_multiplier":  1.6,
+                   "unarmed_damage":  26.0,
+                   "unarmed_speed":  640.0,
+                   "unarmed_range":  430.0,
+                   "unarmed_interval":  0.5,
+                   "no_spirit_damage_multiplier":  0.65
+               },
+    "spirit_orbs":  {
+                        "value_min":  10.0,
+                        "value_max":  22.0,
+                        "lifetime_per_point":  0.35,
+                        "min_lifetime":  3.0,
+                        "max_lifetime":  14.0,
+                        "spawn_interval":  5.0,
+                        "max_count":  8,
+                        "pickup_radius":  30.0,
+                        "spawn_min_distance":  180.0
+                    },
+    "cultivation":  {
+                        "talent_min":  0.8,
+                        "talent_max":  1.2,
+                        "spirit_to_exp_rate":  1.0,
+                        "regen_per_cap":  0.0035,
+                        "kill_spirit_pct":  0.06,
+                        "orb_spirit_pct":  0.12,
+                        "no_spirit_damage_multiplier":  0.65,
+                        "death_reset":  "full",
+                        "equipment_drop_chance":  0.12,
+                        "orb_max":  6,
+                        "orb_spawn_min":  5.0,
+                        "orb_spawn_max":  9.0,
+                        "orb_lifetime":  18.0,
+                        "quality_weights":  {
+                                                "normal":  0.6,
+                                                "fine":  0.3,
+                                                "excellent":  0.1
+                                            },
+                        "stages":  [
+                                       {
+                                           "order":  1,
+                                           "level":  1,
+                                           "realm":  "练气",
+                                           "realm_id":  "qi",
+                                           "stage":  "一层",
+                                           "scale":  0.16,
+                                           "move_scale":  0.78,
+                                           "spirit_cap":  40,
+                                           "exp_next":  80
+                                       },
+                                       {
+                                           "order":  2,
+                                           "level":  2,
+                                           "realm":  "练气",
+                                           "realm_id":  "qi",
+                                           "stage":  "二层",
+                                           "scale":  0.20,
+                                           "move_scale":  0.80,
+                                           "spirit_cap":  50,
+                                           "exp_next":  110
+                                       },
+                                       {
+                                           "order":  3,
+                                           "level":  3,
+                                           "realm":  "练气",
+                                           "realm_id":  "qi",
+                                           "stage":  "三层",
+                                           "scale":  0.25,
+                                           "move_scale":  0.82,
+                                           "spirit_cap":  62,
+                                           "exp_next":  150
+                                       },
+                                       {
+                                           "order":  4,
+                                           "level":  4,
+                                           "realm":  "练气",
+                                           "realm_id":  "qi",
+                                           "stage":  "四层",
+                                           "scale":  0.31,
+                                           "move_scale":  0.84,
+                                           "spirit_cap":  76,
+                                           "exp_next":  200
+                                       },
+                                       {
+                                           "order":  5,
+                                           "level":  5,
+                                           "realm":  "练气",
+                                           "realm_id":  "qi",
+                                           "stage":  "五层",
+                                           "scale":  0.38,
+                                           "move_scale":  0.86,
+                                           "spirit_cap":  92,
+                                           "exp_next":  270
+                                       },
+                                       {
+                                           "order":  6,
+                                           "level":  6,
+                                           "realm":  "练气",
+                                           "realm_id":  "qi",
+                                           "stage":  "六层",
+                                           "scale":  0.46,
+                                           "move_scale":  0.88,
+                                           "spirit_cap":  110,
+                                           "exp_next":  600
+                                       },
+                                       {
+                                           "order":  7,
+                                           "level":  8,
+                                           "realm":  "筑基",
+                                           "realm_id":  "foundation",
+                                           "stage":  "初期",
+                                           "scale":  0.85,
+                                           "move_scale":  0.96,
+                                           "spirit_cap":  200,
+                                           "exp_next":  900
+                                       },
+                                       {
+                                           "order":  8,
+                                           "level":  9,
+                                           "realm":  "筑基",
+                                           "realm_id":  "foundation",
+                                           "stage":  "中期",
+                                           "scale":  1.00,
+                                           "move_scale":  1.00,
+                                           "spirit_cap":  260,
+                                           "exp_next":  1400
+                                       },
+                                       {
+                                           "order":  9,
+                                           "level":  10,
+                                           "realm":  "筑基",
+                                           "realm_id":  "foundation",
+                                           "stage":  "后期",
+                                           "scale":  1.18,
+                                           "move_scale":  1.04,
+                                           "spirit_cap":  330,
+                                           "exp_next":  3600
+                                       },
+                                       {
+                                           "order":  10,
+                                           "level":  12,
+                                           "realm":  "结丹",
+                                           "realm_id":  "core",
+                                           "stage":  "初期",
+                                           "scale":  2.20,
+                                           "move_scale":  1.12,
+                                           "spirit_cap":  800,
+                                           "exp_next":  4800
+                                       },
+                                       {
+                                           "order":  11,
+                                           "level":  13,
+                                           "realm":  "结丹",
+                                           "realm_id":  "core",
+                                           "stage":  "中期",
+                                           "scale":  2.60,
+                                           "move_scale":  1.16,
+                                           "spirit_cap":  1050,
+                                           "exp_next":  6400
+                                       },
+                                       {
+                                           "order":  12,
+                                           "level":  14,
+                                           "realm":  "结丹",
+                                           "realm_id":  "core",
+                                           "stage":  "后期",
+                                           "scale":  3.10,
+                                           "move_scale":  1.20,
+                                           "spirit_cap":  1350,
+                                           "exp_next":  18000
+                                       },
+                                       {
+                                           "order":  13,
+                                           "level":  19,
+                                           "realm":  "元婴",
+                                           "realm_id":  "nascent",
+                                           "stage":  "初期",
+                                           "scale":  6.00,
+                                           "move_scale":  1.30,
+                                           "spirit_cap":  3600,
+                                           "exp_next":  24000
+                                       },
+                                       {
+                                           "order":  14,
+                                           "level":  20,
+                                           "realm":  "元婴",
+                                           "realm_id":  "nascent",
+                                           "stage":  "中期",
+                                           "scale":  7.20,
+                                           "move_scale":  1.34,
+                                           "spirit_cap":  4600,
+                                           "exp_next":  32000
+                                       },
+                                       {
+                                           "order":  15,
+                                           "level":  21,
+                                           "realm":  "元婴",
+                                           "realm_id":  "nascent",
+                                           "stage":  "后期",
+                                           "scale":  8.60,
+                                           "move_scale":  1.38,
+                                           "spirit_cap":  5800,
+                                           "exp_next":  42000
+                                       },
+                                       {
+                                           "order":  16,
+                                           "level":  22,
+                                           "realm":  "元婴",
+                                           "realm_id":  "nascent",
+                                           "stage":  "后期巅峰",
+                                           "scale":  10.20,
+                                           "move_scale":  1.42,
+                                           "spirit_cap":  7200,
+                                           "exp_next":  56000
+                                       },
+                                       {
+                                           "order":  17,
+                                           "level":  23,
+                                           "realm":  "元婴",
+                                           "realm_id":  "nascent",
+                                           "stage":  "圆满",
+                                           "scale":  12.00,
+                                           "move_scale":  1.46,
+                                           "spirit_cap":  9000,
+                                           "exp_next":  0
+                                       }
+                                   ]
+                    },
+    "appearance":  {
+                       "genders":  [
+                                       "男",
+                                       "女"
+                                   ],
+                       "hairs":  [
+                                     "长散发",
+                                     "长扎发",
+                                     "道士发",
+                                     "短散发",
+                                     "寸头",
+                                     "光头"
+                                 ]
+                   },
+    "spirit_roots":  [
+                         {
+                             "id":  "metal",
+                             "name":  "金灵根",
+                             "element":  "金",
+                             "summary":  "暴击 +15%",
+                             "description":  "锐金之气，锋芒毕露。攻击有 15% 概率造成暴击。",
+                             "color":  "#B9924A",
+                             "implemented":  true,
+                             "bonuses":  {
+                                             "crit_rate":  0.15
+                                         }
+                         },
+                         {
+                             "id":  "wood",
+                             "name":  "木灵根",
+                             "element":  "木",
+                             "summary":  "攻速 +20%",
+                             "description":  "生生不息，出手如风。攻击速度提升 20%。",
+                             "color":  "#4E7F6A",
+                             "implemented":  true,
+                             "bonuses":  {
+                                             "attack_speed":  0.20
+                                         }
+                         },
+                         {
+                             "id":  "water",
+                             "name":  "水灵根",
+                             "element":  "水",
+                             "summary":  "灵力 +50 · 回复 +3/s",
+                             "description":  "上善若水，灵息绵长。灵力上限 +50，灵力回复 +3/秒。",
+                             "color":  "#3E6E8C",
+                             "implemented":  true,
+                             "bonuses":  {
+                                             "max_spirit":  50.0,
+                                             "spirit_regen":  3.0
+                                         }
+                         },
+                         {
+                             "id":  "fire",
+                             "name":  "火灵根",
+                             "element":  "火",
+                             "summary":  "伤害 +15%",
+                             "description":  "焚天烈焰，灼尽妖邪。造成的伤害提升 15%。",
+                             "color":  "#B23A2E",
+                             "implemented":  true,
+                             "bonuses":  {
+                                             "damage_bonus":  0.15
+                                         }
+                         },
+                         {
+                             "id":  "earth",
+                             "name":  "土灵根",
+                             "element":  "土",
+                             "summary":  "气血 +30 · 减伤 10%",
+                             "description":  "厚土载物，不动如山。气血上限 +30，受到的伤害降低 10%。",
+                             "color":  "#8A6B45",
+                             "implemented":  true,
+                             "bonuses":  {
+                                             "max_health":  30.0,
+                                             "damage_reduction":  0.10
+                                         }
+                         },
+                         {
+                             "id":  "thunder",
+                             "name":  "雷灵根",
+                             "element":  "雷",
+                             "summary":  "麻痹 · 眩晕",
+                             "description":  "紫电加身，雷息入体。每次命中累积麻痹，积满后令目标眩晕 1.2 秒。",
+                             "color":  "#7C67C4",
+                             "implemented":  true,
+                             "bonuses":  {
+
+                                         },
+                             "exotic":  {
+                                            "paralysis_per_hit":  25.0,
+                                            "paralysis_threshold":  100.0,
+                                            "paralysis_decay":  15.0,
+                                            "stun_duration":  1.2
+                                        }
+                         },
+                         {
+                             "id":  "wind",
+                             "name":  "风灵根",
+                             "element":  "风",
+                             "summary":  "击退 +60%",
+                             "description":  "御风逐影，势若奔雷。所有攻击的击退效果提升 60%。",
+                             "color":  "#4F9E86",
+                             "implemented":  true,
+                             "bonuses":  {
+
+                                         },
+                             "exotic":  {
+                                            "knockback_multiplier":  1.6
+                                        }
+                         },
+                         {
+                             "id":  "dark",
+                             "name":  "暗灵根",
+                             "element":  "暗",
+                             "summary":  "噬血 · 夺魄",
+                             "description":  "暗噬精魄，以敌养己。攻击吸取气血与灵力；击杀敌人叠加噬魂，提升伤害与移速。",
+                             "color":  "#6B3F82",
+                             "implemented":  true,
+                             "bonuses":  {
+
+                                         },
+                             "exotic":  {
+                                            "drain_health_percent":  0.05,
+                                            "drain_spirit_percent":  0.10,
+                                            "soul_stack_damage_bonus":  0.02,
+                                            "soul_stack_move_bonus":  0.01,
+                                            "soul_max_stacks":  10,
+                                            "soul_duration":  8.0
+                                        }
+                         }
+                     ]
 }

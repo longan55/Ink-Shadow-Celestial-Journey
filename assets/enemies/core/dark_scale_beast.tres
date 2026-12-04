@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/assets/EnemyData.cs" id="1_en"]
+
+[resource]
+script = ExtResource("1_en")
+Id = "dark_scale_beast"
+Name = "玄甲兽"
+Description = "玄色重甲覆身，气血极厚、行动缓慢。"
+RealmId = "core"
+Tier = 3
+Shape = "beast"
+BodyHex = "#24262A"
+AccentHex = "#6B4F82"
+Scale = 1.18
+HealthMul = 1.24
+DamageMul = 1.05
+SpeedMul = 0.82
+Weight = 2.0

@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/assets/EnemyData.cs" id="1_en"]
+
+[resource]
+script = ExtResource("1_en")
+Id = "stone_imp"
+Name = "石魈"
+Description = "山石受灵所化的四足妖物，皮糙肉厚。"
+RealmId = "foundation"
+Tier = 2
+Shape = "beast"
+BodyHex = "#4A453C"
+AccentHex = "#9A7B44"
+Scale = 1.08
+HealthMul = 1.12
+DamageMul = 0.96
+SpeedMul = 0.9
+Weight = 2.0

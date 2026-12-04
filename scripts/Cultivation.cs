@@ -129,8 +129,6 @@ public static class SaveService
         {
             ["gender"] = state.Appearance.Gender,
             ["hair"] = state.Appearance.Hair,
-            ["color"] = state.Appearance.ColorId,
-            ["style"] = state.Appearance.StyleId,
         };
         root["appearance"] = appearance;
 
@@ -184,12 +182,6 @@ public static class SaveService
                 ReadString(appearance, "gender", config.Appearance.DefaultGender), config.Appearance.DefaultGender);
             state.Appearance.Hair = Validate(config.Appearance.Hairs,
                 ReadString(appearance, "hair", config.Appearance.DefaultHair), config.Appearance.DefaultHair);
-            state.Appearance.ColorId = config.Appearance.ColorById(ReadString(appearance, "color", "")) != null
-                ? ReadString(appearance, "color", config.Appearance.DefaultColorId)
-                : config.Appearance.DefaultColorId;
-            state.Appearance.StyleId = config.Appearance.StyleById(ReadString(appearance, "style", "")) != null
-                ? ReadString(appearance, "style", config.Appearance.DefaultStyleId)
-                : config.Appearance.DefaultStyleId;
         }
 
         if (root.ContainsKey("equipment") && root["equipment"].VariantType == Variant.Type.Dictionary)

@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/assets/EnemyData.cs" id="1_en"]
+
+[resource]
+script = ExtResource("1_en")
+Id = "starfall_beast"
+Name = "星陨兽"
+Description = "吞食星光而生的巨兽，重甲难破。"
+RealmId = "nascent"
+Tier = 4
+Shape = "beast"
+BodyHex = "#262A34"
+AccentHex = "#D8C48A"
+Scale = 1.36
+HealthMul = 1.34
+DamageMul = 1.1
+SpeedMul = 0.88
+Weight = 2.0

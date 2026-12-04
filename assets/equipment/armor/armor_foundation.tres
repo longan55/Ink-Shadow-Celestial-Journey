@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="EquipmentData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/assets/EquipmentData.cs" id="1_eq"]
+
+[resource]
+script = ExtResource("1_eq")
+Id = "armor_foundation"
+Name = "云纹法衣"
+SlotId = "armor"
+Tier = 2
+Realm = "筑基"
+RealmId = "foundation"
+Shape = "cloud"
+ColorHex = "#4E7F6A"
+EffectName = "聚灵"
+MovePct = -0.02
+SpiritPct = 0.0
+RegenPct = 0.0
+HpPct = 0.11
+DamagePct = 0.0
+Dr = 0.044
+Crit = 0.0
+Capacity = 0

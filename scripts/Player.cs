@@ -667,7 +667,7 @@ public partial class Player : CharacterBody2D
         if (Weapon != null)
         {
             WeaponVisuals.DrawWeapon(this, hand, AimDirection.Angle(), 0.58f,
-                Weapon.Id, Weapon.Tint, IsCharging ? ChargeRatio : 0f);
+                Weapon.Category, Weapon.Tint, IsCharging ? ChargeRatio : 0f);
         }
         else
         {

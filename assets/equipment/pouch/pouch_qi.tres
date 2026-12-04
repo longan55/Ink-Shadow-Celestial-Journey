@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="EquipmentData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/assets/EquipmentData.cs" id="1_eq"]
+
+[resource]
+script = ExtResource("1_eq")
+Id = "pouch_qi"
+Name = "粗布囊"
+SlotId = "pouch"
+Tier = 1
+Realm = "练气"
+RealmId = "qi"
+Shape = "robe"
+ColorHex = "#8A7A63"
+EffectName = "纳物"
+MovePct = 0.0
+SpiritPct = 0.03
+RegenPct = 0.02
+HpPct = 0.0
+DamagePct = 0.0
+Dr = 0.0
+Crit = 0.0
+Capacity = 4

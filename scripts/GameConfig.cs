@@ -14,6 +14,12 @@ public sealed class WeaponConfig
     public float Range = 760f;
     public float ProjectileScale = 1f;
     public float SpiritCost = 6f;
+    /// <summary>兵器类别：sword / dao / hammer / staff / bow，用于绘制与分类。</summary>
+    public string Category = "bow";
+    /// <summary>等级序号（1 起），同类兵器逐级增强。</summary>
+    public int Tier = 1;
+    public string Realm = "练气";
+    public string RealmId = "qi";
     /// <summary>攻击形态：qi 为飞行虚影，thrust 为原地伸长戳击。</summary>
     public string AttackStyle = "qi";
     public Color Tint = Palette.Jade;
@@ -93,8 +99,18 @@ public sealed class GameConfig
     public readonly List<WeaponConfig> Weapons = new();
     public readonly List<SpiritRootConfig> SpiritRoots = new();
     public readonly List<EquipmentConfig> Equipment = new();
+    public readonly List<EnemyConfig> Enemies = new();
     public CultivationConfig Cultivation = new();
     public AppearanceConfig Appearance = AppearanceConfig.CreateDefault();
+
+    public EnemyConfig? EnemyById(string id)
+    {
+        foreach (EnemyConfig enemy in Enemies)
+        {
+            if (enemy.Id == id) return enemy;
+        }
+        return null;
+    }
 
     public EquipmentConfig? EquipmentById(string id)
     {
@@ -285,37 +301,11 @@ public sealed class GameConfig
             if (config.Cultivation.Stages.Count == 0) config.AddDefaultStages();
         }
 
-        if (root.ContainsKey("equipment") && root["equipment"].VariantType == Variant.Type.Array)
-        {
-            foreach (Variant item in root["equipment"].AsGodotArray())
-            {
-                if (item.VariantType != Variant.Type.Dictionary) continue;
-                var dict = item.AsGodotDictionary();
-                string slotId = ReadString(dict, "slot", "top");
-                string colorHex = ReadString(dict, "color", "#DCD3BE");
-                config.Equipment.Add(new EquipmentConfig
-                {
-                    Id = ReadString(dict, "id", "equipment"),
-                    Name = ReadString(dict, "name", "无名衣物"),
-                    SlotId = slotId,
-                    Slot = EquipmentText.ParseSlot(slotId),
-                    Realm = ReadString(dict, "realm", "练气"),
-                    RealmId = ReadString(dict, "realm_id", "qi"),
-                    RealmOrder = ReadInt(dict, "realm_order", 1),
-                    ColorHex = colorHex,
-                    Color = Color.FromHtml(colorHex),
-                    Style = ReadString(dict, "style", "robe"),
-                    Effect = ReadString(dict, "effect", ""),
-                    MovePct = ReadFloat(dict, "move_pct", 0f),
-                    SpiritPct = ReadFloat(dict, "spirit_pct", 0f),
-                    RegenPct = ReadFloat(dict, "regen_pct", 0f),
-                    HpPct = ReadFloat(dict, "hp_pct", 0f),
-                    DamagePct = ReadFloat(dict, "damage_pct", 0f),
-                    Dr = ReadFloat(dict, "dr", 0f),
-                    Crit = ReadFloat(dict, "crit", 0f),
-                });
-            }
-        }
+        // 装备与兵器改为 res://assets 下的资源资产，按类别目录加载。
+        config.Equipment.Clear();
+        config.Equipment.AddRange(AssetLibrary.LoadEquipment());
+        config.Weapons.Clear();
+        config.Weapons.AddRange(AssetLibrary.LoadWeapons());
 
         if (root.ContainsKey("appearance") && root["appearance"].VariantType == Variant.Type.Dictionary)
         {
@@ -335,40 +325,8 @@ public sealed class GameConfig
                     if (item.VariantType == Variant.Type.String) parsed.Hairs.Add(item.AsString());
                 }
             }
-            if (appearance.ContainsKey("clothing_colors"))
-            {
-                foreach (Variant item in appearance["clothing_colors"].AsGodotArray())
-                {
-                    if (item.VariantType != Variant.Type.Dictionary) continue;
-                    var dict = item.AsGodotDictionary();
-                    string hex = ReadString(dict, "color", "#DCD3BE");
-                    parsed.Colors.Add(new AppearanceColorConfig
-                    {
-                        Id = ReadString(dict, "id", "ink"),
-                        Name = ReadString(dict, "name", "玄墨"),
-                        Color = Color.FromHtml(hex),
-                    });
-                }
-            }
-            if (appearance.ContainsKey("clothing_styles"))
-            {
-                foreach (Variant item in appearance["clothing_styles"].AsGodotArray())
-                {
-                    if (item.VariantType != Variant.Type.Dictionary) continue;
-                    var dict = item.AsGodotDictionary();
-                    parsed.Styles.Add(new AppearanceStyleConfig
-                    {
-                        Id = ReadString(dict, "id", "robe"),
-                        Name = ReadString(dict, "name", "宽松长袍"),
-                        MovePct = ReadFloat(dict, "move_pct", 0f),
-                        SpiritPct = ReadFloat(dict, "spirit_pct", 0f),
-                        RegenPct = ReadFloat(dict, "regen_pct", 0f),
-                    });
-                }
-            }
             config.Appearance = parsed;
-            if (config.Appearance.Colors.Count == 0 || config.Appearance.Styles.Count == 0
-                || config.Appearance.Genders.Count == 0 || config.Appearance.Hairs.Count == 0)
+            if (config.Appearance.Genders.Count == 0 || config.Appearance.Hairs.Count == 0)
             {
                 config.Appearance = AppearanceConfig.CreateDefault();
             }
@@ -403,51 +361,22 @@ public sealed class GameConfig
             config.OrbSpawnMinDistance = Mathf.Max(0f, ReadFloat(orbs, "spawn_min_distance", config.OrbSpawnMinDistance));
         }
 
-        if (root.ContainsKey("weapons"))
-        {
-            foreach (Variant item in root["weapons"].AsGodotArray())
-            {
-                if (item.VariantType != Variant.Type.Dictionary) continue;
-                var dict = item.AsGodotDictionary();
-                var weapon = new WeaponConfig
-                {
-                    Id = ReadString(dict, "id", "weapon"),
-                    Name = ReadString(dict, "name", "无名"),
-                    Description = ReadString(dict, "description", ""),
-                    BaseDamage = Mathf.Max(0f, ReadFloat(dict, "base_damage", 50f)),
-                    ProjectileSpeed = Mathf.Max(1f, ReadFloat(dict, "projectile_speed", 900f)),
-                    Range = Mathf.Max(1f, ReadFloat(dict, "range", 760f)),
-                    ProjectileScale = Mathf.Max(0.1f, ReadFloat(dict, "projectile_scale", 1f)),
-                    SpiritCost = Mathf.Max(0f, ReadFloat(dict, "spirit_cost", 6f)),
-                    AttackStyle = ReadString(dict, "attack_style", "qi"),
-                    Tint = Color.FromHtml(ReadString(dict, "tint", "#4E7F6A")),
-                    SpiritCostPct = Mathf.Clamp(ReadFloat(dict, "spirit_cost_pct", 0.03f), 0f, 1f),
-                };
-
-                if (dict.ContainsKey("effect") && dict["effect"].VariantType == Variant.Type.Dictionary)
-                {
-                    var effect = dict["effect"].AsGodotDictionary();
-                    weapon.Effect = ReadString(effect, "type", "");
-                    weapon.PierceCount = Mathf.Max(0, ReadInt(effect, "pierce_count", weapon.PierceCount));
-                    weapon.PierceFalloff = Mathf.Clamp(ReadFloat(effect, "pierce_falloff", weapon.PierceFalloff), 0.1f, 1f);
-                    weapon.WoundBonus = Mathf.Max(0f, ReadFloat(effect, "wound_bonus", weapon.WoundBonus));
-                    weapon.WoundDuration = Mathf.Max(0.1f, ReadFloat(effect, "wound_duration", weapon.WoundDuration));
-                    weapon.StunDuration = Mathf.Max(0f, ReadFloat(effect, "stun_duration", weapon.StunDuration));
-                    weapon.Knockback = Mathf.Max(0f, ReadFloat(effect, "knockback", weapon.Knockback));
-                    weapon.DotDamage = Mathf.Max(0f, ReadFloat(effect, "dot_damage", weapon.DotDamage));
-                    weapon.DotDuration = Mathf.Max(0.1f, ReadFloat(effect, "dot_duration", weapon.DotDuration));
-                    weapon.DotInterval = Mathf.Max(0.1f, ReadFloat(effect, "dot_interval", weapon.DotInterval));
-                }
-
-                config.Weapons.Add(weapon);
-            }
-        }
-
         if (config.SpiritRoots.Count == 0) config.AddDefaultRoots();
         if (config.Weapons.Count == 0) config.AddDefaults();
         if (config.Cultivation.Stages.Count == 0) config.AddDefaultStages();
         if (config.Equipment.Count == 0) config.AddDefaultEquipment();
+        config.LoadEnemyAssets();
+        TuningStore.Apply(config);
         return config;
+    }
+
+    /// <summary>妖兽资产：优先读取 res://assets/enemies，缺失时回落内置数据，再叠加界面调整。</summary>
+    private void LoadEnemyAssets()
+    {
+        Enemies.Clear();
+        Enemies.AddRange(AssetLibrary.LoadEnemies());
+        if (Enemies.Count == 0) AddDefaultEnemies();
+        EnemyTuningStore.Apply(Enemies);
     }
 
     private void AddDefaults()
@@ -455,41 +384,102 @@ public sealed class GameConfig
         if (SpiritRoots.Count == 0) AddDefaultRoots();
         if (Cultivation.Stages.Count == 0) AddDefaultStages();
         if (Equipment.Count == 0) AddDefaultEquipment();
-        Weapons.Add(new WeaponConfig
+        // 资源缺失时的兵器兜底：5 类 × 4 级，数值随等级递增。
+        string[] suffixes = { "qi", "foundation", "core", "nascent" };
+        string[] realms = { "练气", "筑基", "结丹", "元婴" };
+        float[] tierScale = { 1f, 2.4f, 5.0f, 9.0f };
+
+        void AddWeapon(string category, string[] names, string description, float damage,
+            float speed, float range, float cost, string style, string tint, string effect)
         {
-            Id = "bow", Name = "灵弓", Description = "以气为弦，化墨为箭｜箭附蚀伤",
-            BaseDamage = 44f, ProjectileSpeed = 1250f, Range = 1500f, SpiritCost = 5f,
-            Tint = Palette.Jade, Effect = "dot", SpiritCostPct = 0.025f,
-            DotDamage = 6f, DotDuration = 3f, DotInterval = 0.5f,
-        });
-        Weapons.Add(new WeaponConfig
+            for (int t = 0; t < suffixes.Length; t++)
+            {
+                Weapons.Add(new WeaponConfig
+                {
+                    Id = $"{category}_{suffixes[t]}",
+                    Name = names[t],
+                    Description = description,
+                    Category = category,
+                    Tier = t + 1,
+                    Realm = realms[t],
+                    RealmId = suffixes[t],
+                    BaseDamage = damage * tierScale[t],
+                    ProjectileSpeed = speed,
+                    Range = range,
+                    SpiritCost = cost + t * 2f,
+                    SpiritCostPct = Mathf.Clamp(0.025f + t * 0.005f, 0f, 1f),
+                    AttackStyle = style,
+                    Tint = Color.FromHtml(tint),
+                    Effect = effect,
+                    PierceCount = effect == "pierce" ? 1 + t : 0,
+                    PierceFalloff = 0.85f - t * 0.03f,
+                    WoundBonus = 0.15f + t * 0.05f,
+                    StunDuration = 0.6f + t * 0.1f,
+                    Knockback = effect == "knockback" ? 900f + t * 150f
+                        : effect == "stun" ? 200f + t * 40f : 0f,
+                    DotDamage = effect == "dot" ? 5f + t * 2f : 0f,
+                });
+            }
+        }
+
+        AddWeapon("sword", new[] { "青锋剑", "霜纹剑", "流光剑", "太虚剑" },
+            "飞剑出鞘，寒光一线｜穿云裂石", 62f, 1150f, 980f, 6f, "qi", "#4A6B7C", "pierce");
+        AddWeapon("dao", new[] { "斩魂刀", "裂岳刀", "血煞刀", "焚天刀" },
+            "刀走偏锋，力劈山河｜重伤易伤", 76f, 900f, 620f, 7f, "qi", "#B23A2E", "wound");
+        AddWeapon("hammer", new[] { "震岳锤", "碎星锤", "镇魂锤", "混元锤" },
+            "一锤定音，山石俱裂｜震魂眩晕", 112f, 620f, 300f, 9f, "qi", "#7A5A34", "stun");
+        AddWeapon("staff", new[] { "青竹棍", "灵藤棍", "龙脊棍", "定海棍" },
+            "棍扫千军，竹影随风｜横扫击退", 54f, 900f, 320f, 8f, "thrust", "#5F7F4F", "knockback");
+        AddWeapon("bow", new[] { "灵弓", "月华弓", "星陨弓", "射日弓" },
+            "以气为弦，化墨为箭｜箭附蚀伤", 44f, 1250f, 1500f, 5f, "qi", "#4E7F6A", "dot");
+
+        LoadEnemyAssets();
+    }
+
+    /// <summary>妖兽兜底：每个大境界三种形态，倍率略低于同阶玩家。</summary>
+    private void AddDefaultEnemies()
+    {
+        Enemies.Clear();
+
+        void Add(string id, string name, string description, int tier, string realmId,
+            string shape, string body, string accent, float scale, float hp, float damage,
+            float speed, float weight)
         {
-            Id = "sword", Name = "青锋剑", Description = "飞剑出鞘，寒光一线｜穿云裂石",
-            BaseDamage = 62f, ProjectileSpeed = 1150f, Range = 980f, SpiritCost = 6f,
-            Tint = new Color("#4A6B7C"), Effect = "pierce", SpiritCostPct = 0.03f,
-            PierceCount = 2, PierceFalloff = 0.8f,
-        });
-        Weapons.Add(new WeaponConfig
-        {
-            Id = "dao", Name = "斩魂刀", Description = "刀走偏锋，力劈山河｜重伤易伤",
-            BaseDamage = 76f, ProjectileSpeed = 900f, Range = 620f, SpiritCost = 7f,
-            Tint = Palette.Cinnabar, Effect = "wound", SpiritCostPct = 0.035f,
-            WoundBonus = 0.25f, WoundDuration = 4f,
-        });
-        Weapons.Add(new WeaponConfig
-        {
-            Id = "hammer", Name = "震岳锤", Description = "一锤定音，山石俱裂｜震魂眩晕",
-            BaseDamage = 112f, ProjectileSpeed = 620f, Range = 300f, SpiritCost = 9f,
-            Tint = new Color("#7A5A34"), Effect = "stun", SpiritCostPct = 0.045f,
-            StunDuration = 0.8f, Knockback = 260f,
-        });
-        Weapons.Add(new WeaponConfig
-        {
-            Id = "staff", Name = "青竹棍", Description = "棍扫千军，竹影随风｜横扫击退",
-            BaseDamage = 54f, Range = 320f, SpiritCost = 8f, AttackStyle = "thrust",
-            Tint = new Color("#5F7F4F"), Effect = "knockback", SpiritCostPct = 0.04f,
-            Knockback = 1150f,
-        });
+            Enemies.Add(new EnemyConfig
+            {
+                Id = id, Name = name, Description = description, Tier = tier, RealmId = realmId,
+                Shape = shape, BodyColor = Color.FromHtml(body), AccentColor = Color.FromHtml(accent),
+                Scale = scale, HealthMul = hp, DamageMul = damage, SpeedMul = speed, Weight = weight,
+            });
+        }
+
+        Add("ink_blob", "墨魇", "最寻常的墨色妖影，动作迟缓，成群出没。", 1, "qi",
+            "blob", "#1A1C1A", "#C8402F", 1f, 0.92f, 0.9f, 0.92f, 3f);
+        Add("grey_wolf", "灰狼", "山中饿狼所化，扑击迅猛，皮薄血少。", 1, "qi",
+            "beast", "#3C3A34", "#B8863E", 0.95f, 0.82f, 1.02f, 1.16f, 2f);
+        Add("wandering_soul", "游魂", "含怨而死的残魂，飘忽不定，气血较厚。", 1, "qi",
+            "ghost", "#2E3A3C", "#4E7F8C", 1.05f, 1.06f, 0.86f, 0.94f, 1.2f);
+
+        Add("stone_imp", "石魈", "山石受灵所化的四足妖物，皮糙肉厚。", 2, "foundation",
+            "beast", "#4A453C", "#9A7B44", 1.08f, 1.12f, 0.96f, 0.9f, 2f);
+        Add("cursed_shade", "咒影", "缠满咒文的幽影，出手带蚀。", 2, "foundation",
+            "wraith", "#2C2836", "#7C67C4", 1f, 0.94f, 1.08f, 1.04f, 1.5f);
+        Add("blood_bat", "血蝠", "伏于洞窟的血蝠，成群突袭。", 2, "foundation",
+            "ghost", "#4A2226", "#C8402F", 0.92f, 0.78f, 1.05f, 1.2f, 1.5f);
+
+        Add("dark_scale_beast", "玄甲兽", "玄色重甲覆身，气血极厚、行动缓慢。", 3, "core",
+            "beast", "#24262A", "#6B4F82", 1.18f, 1.24f, 1.05f, 0.82f, 2f);
+        Add("soul_binder", "缚魂鬼", "以锁链缚魂为食，来去无声。", 3, "core",
+            "ghost", "#262E34", "#4E7F8C", 1.06f, 1.02f, 1.14f, 1.02f, 1.5f);
+        Add("wrath_shade", "煞影", "煞气凝成的细长妖影，爪利如刀。", 3, "core",
+            "wraith", "#2A1E24", "#B23A2E", 1.04f, 0.92f, 1.22f, 1.12f, 1.5f);
+
+        Add("ancient_nightmare", "太古凶魇", "远古战场所遗的凶魇，威压摄人。", 4, "nascent",
+            "wraith", "#1E1A24", "#7C67C4", 1.3f, 1.12f, 1.2f, 1.02f, 1.5f);
+        Add("starfall_beast", "星陨兽", "吞食星光而生的巨兽，重甲难破。", 4, "nascent",
+            "beast", "#262A34", "#D8C48A", 1.36f, 1.34f, 1.1f, 0.88f, 2f);
+        Add("faceless_shade", "无面幽影", "没有面目的幽影，疾行如风。", 4, "nascent",
+            "ghost", "#20262A", "#4E7F6A", 1.12f, 0.96f, 1.16f, 1.22f, 1.5f);
     }
 
     /// <summary>境界表兜底，数值与 weapons.json 保持一致。</summary>
@@ -529,42 +519,52 @@ public sealed class GameConfig
     /// <summary>20 件服装兜底：5 槽位 × 4 大境界，品质统一按优良基准。</summary>
     private void AddDefaultEquipment()
     {
+        // 资源缺失时的装备兜底：护甲 / 护腿 / 靴子 / 手套 / 储物袋 × 4 级。
         Equipment.Clear();
 
-        void Add(string id, string name, string slot, string realm, int order, string color,
-            string style, string effect, float move = 0f, float spirit = 0f, float regen = 0f,
-            float hp = 0f, float damage = 0f, float dr = 0f, float crit = 0f)
+        string[] suffixes = { "qi", "foundation", "core", "nascent" };
+        string[] realms = { "练气", "筑基", "结丹", "元婴" };
+        string[] colors = { "#8A7A63", "#4E7F6A", "#6B4F82", "#D8C48A" };
+        float[] growth = { 1f, 2.2f, 4.4f, 7.5f };
+
+        void Add(string id, string name, string slot, int tier, string color, string shape,
+            string effect, float hp = 0f, float dr = 0f, float move = 0f, float spirit = 0f,
+            float regen = 0f, float damage = 0f, float crit = 0f, int capacity = 0)
         {
             Equipment.Add(new EquipmentConfig
             {
                 Id = id, Name = name, SlotId = slot, Slot = EquipmentText.ParseSlot(slot),
-                Realm = realm, RealmId = realm, RealmOrder = order,
-                ColorHex = color, Color = Color.FromHtml(color), Style = style, Effect = effect,
-                MovePct = move, SpiritPct = spirit, RegenPct = regen, HpPct = hp,
-                DamagePct = damage, Dr = dr, Crit = crit,
+                Tier = tier, Realm = realms[tier - 1], RealmId = suffixes[tier - 1],
+                ColorHex = color, Color = Color.FromHtml(color), Shape = shape, Effect = effect,
+                HpPct = hp, Dr = dr, MovePct = move, SpiritPct = spirit, RegenPct = regen,
+                DamagePct = damage, Crit = crit, Capacity = capacity,
             });
         }
 
-        Add("qi_top_robe", "青布道袍", "top", "qi", 1, "#8A7A63", "robe", "静修", move: -0.02f, spirit: 0.05f);
-        Add("foundation_top_cloud", "云纹法衣", "top", "foundation", 2, "#4E7F6A", "cloud", "聚灵", move: -0.03f, spirit: 0.08f, regen: 0.06f);
-        Add("core_top_glow", "玄光羽衣", "top", "core", 3, "#6B4F82", "cloud", "玄光", move: -0.04f, spirit: 0.10f, regen: 0.08f);
-        Add("nascent_top_void", "太虚仙袍", "top", "nascent", 4, "#D8C48A", "robe", "太虚", move: -0.05f, spirit: 0.14f, regen: 0.12f);
-        Add("qi_bottom_pants", "麻布长裤", "bottom", "qi", 1, "#8A7A63", "pants", "", move: 0.02f);
-        Add("foundation_bottom_tight", "灵纹束裤", "bottom", "foundation", 2, "#4E7F6A", "pants", "束缚", move: 0.03f, dr: 0.01f);
-        Add("core_bottom_jade", "玄玉战裙", "bottom", "core", 3, "#6B4F82", "skirt", "玉护", move: 0.04f, dr: 0.02f);
-        Add("nascent_bottom_galaxy", "星河云裳", "bottom", "nascent", 4, "#D8C48A", "skirt", "星河", move: 0.05f, dr: 0.03f);
-        Add("qi_head_wood", "木簪", "head", "qi", 1, "#8A6B45", "pin", "簪", crit: 0.01f);
-        Add("foundation_head_jade", "玉冠", "head", "foundation", 2, "#4E7F6A", "crown", "玉冠", regen: 0.03f, crit: 0.02f);
-        Add("core_head_purple", "紫金冠", "head", "core", 3, "#7C5AA0", "crown", "紫金", damage: 0.02f, crit: 0.03f);
-        Add("nascent_head_lotus", "太清莲冠", "head", "nascent", 4, "#D8C48A", "crown", "莲冠", damage: 0.04f, crit: 0.04f);
-        Add("qi_cloak_cloth", "粗布披风", "cloak", "qi", 1, "#8A7A63", "cloak", "粗布", dr: 0.01f);
-        Add("foundation_cloak_crane", "灵鹤披风", "cloak", "foundation", 2, "#4E7F6A", "cloak", "鹤羽", move: 0.02f, dr: 0.02f);
-        Add("core_cloak_thunder", "雷纹大氅", "cloak", "core", 3, "#6B4F82", "cloak", "雷纹", move: 0.03f, damage: 0.02f, dr: 0.03f);
-        Add("nascent_cloak_nine", "九霄羽氅", "cloak", "nascent", 4, "#D8C48A", "cloak", "九霄", move: 0.04f, damage: 0.04f, dr: 0.04f);
-        Add("qi_shoes_cloth", "布履", "shoes", "qi", 1, "#8A7A63", "shoes", "布履", move: 0.03f);
-        Add("foundation_shoes_cloud", "踏云靴", "shoes", "foundation", 2, "#4E7F6A", "shoes", "踏云", move: 0.05f);
-        Add("core_shoes_wind", "疾风战靴", "shoes", "core", 3, "#6B4F82", "shoes", "疾风", move: 0.07f, crit: 0.01f);
-        Add("nascent_shoes_void", "虚空云履", "shoes", "nascent", 4, "#D8C48A", "shoes", "虚空", move: 0.09f, crit: 0.02f);
+        string[][] names =
+        {
+            new[] { "青布道袍", "云纹法衣", "玄光羽衣", "太虚仙袍" },
+            new[] { "麻布长裤", "灵纹束裤", "玄玉战裙", "星河云裳" },
+            new[] { "布履", "踏云靴", "疾风战靴", "虚空云履" },
+            new[] { "粗布手套", "灵纹护手", "紫金护腕", "太清玄手" },
+            new[] { "粗布囊", "灵纹袋", "玄玉囊", "乾坤袋" },
+        };
+
+        for (int t = 0; t < 4; t++)
+        {
+            int tier = t + 1;
+            float k = growth[t];
+            Add($"armor_{suffixes[t]}", names[0][t], "armor", tier, colors[t], "robe", "护体",
+                hp: 0.05f * k, dr: 0.02f * k, move: -0.02f);
+            Add($"legs_{suffixes[t]}", names[1][t], "legs", tier, colors[t], "robe", "疾行",
+                move: 0.02f * k, dr: 0.01f * k);
+            Add($"boots_{suffixes[t]}", names[2][t], "boots", tier, colors[t], "robe", "踏云",
+                move: 0.03f * k, crit: 0.01f * k);
+            Add($"gloves_{suffixes[t]}", names[3][t], "gloves", tier, colors[t], "robe", "灵握",
+                damage: 0.02f * k, crit: 0.01f * k);
+            Add($"pouch_{suffixes[t]}", names[4][t], "pouch", tier, colors[t], "robe", "纳物",
+                spirit: 0.03f * k, regen: 0.02f * k, capacity: 4 * tier);
+        }
     }
 
     /// <summary>配置缺失时的灵根兜底，数值与 weapons.json 保持一致。</summary>

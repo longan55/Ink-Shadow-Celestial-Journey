@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="EquipmentData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/assets/EquipmentData.cs" id="1_eq"]
+
+[resource]
+script = ExtResource("1_eq")
+Id = "boots_foundation"
+Name = "踏云靴"
+SlotId = "boots"
+Tier = 2
+Realm = "筑基"
+RealmId = "foundation"
+Shape = "robe"
+ColorHex = "#4E7F6A"
+EffectName = "疾行"
+MovePct = 0.066
+SpiritPct = 0.0
+RegenPct = 0.0
+HpPct = 0.0
+DamagePct = 0.0
+Dr = 0.0
+Crit = 0.022
+Capacity = 0

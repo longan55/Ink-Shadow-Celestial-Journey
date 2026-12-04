@@ -20,16 +20,15 @@ public static class CharacterArt
     public static void DrawBody(CanvasItem c, AppearanceState look, GameConfig config,
         EquipmentLoadout? loadout, float sway, float speed, bool facingRight)
     {
-        AppearanceColorConfig? baseColor = config.Appearance.ColorById(look.ColorId);
-        EquippedItem? top = loadout?.Get(EquipmentSlot.Top);
-        EquippedItem? bottom = loadout?.Get(EquipmentSlot.Bottom);
-        EquippedItem? cloak = loadout?.Get(EquipmentSlot.Cloak);
-        EquippedItem? head = loadout?.Get(EquipmentSlot.Head);
-        EquippedItem? shoes = loadout?.Get(EquipmentSlot.Shoes);
+        EquippedItem? armor = loadout?.Get(EquipmentSlot.Armor);
+        EquippedItem? legs = loadout?.Get(EquipmentSlot.Legs);
+        EquippedItem? boots = loadout?.Get(EquipmentSlot.Boots);
+        EquippedItem? gloves = loadout?.Get(EquipmentSlot.Gloves);
+        EquippedItem? pouch = loadout?.Get(EquipmentSlot.Pouch);
 
-        Color robeColor = top?.Config.Color ?? baseColor?.Color ?? new Color("#DCD3BE");
-        Color lowerColor = bottom?.Config.Color ?? robeColor.Darkened(0.10f);
-        string styleId = top?.Config.Style ?? look.StyleId;
+        Color robeColor = armor?.Config.Color ?? new Color("#DCD3BE");
+        Color lowerColor = legs?.Config.Color ?? robeColor.Darkened(0.10f);
+        string styleId = armor?.Config.Shape ?? "robe";
         bool female = look.Gender == "女";
 
         (float shoulder, float hemX, float hemY) = styleId switch
@@ -45,23 +44,6 @@ public static class CharacterArt
 
         float skirt = Mathf.Sin(sway * 7f) * (speed > 12f ? 1.7f : 0f);
 
-        // 披风画在身体之后。
-        if (cloak != null)
-        {
-            Color cloakColor = cloak.Config.Color;
-            Vector2[] cape =
-            {
-                new(-shoulder - 1f, -8f), new(shoulder + 1f, -8f),
-                new(shoulder + 5f, hemY - 1f), new(0f, hemY + 4f),
-                new(-shoulder - 5f, hemY - 1f),
-            };
-            c.DrawColoredPolygon(cape, new Color(cloakColor, 0.92f));
-            c.DrawPolyline(new[]
-            {
-                cape[0], cape[1], cape[2], cape[3], cape[4], cape[0],
-            }, new Color(Palette.Ink, 0.7f), 1.5f, true);
-        }
-
         // 道袍 / 劲装轮廓
         Vector2[] robe =
         {
@@ -71,7 +53,7 @@ public static class CharacterArt
         c.DrawColoredPolygon(robe, robeColor);
 
         // 下衣覆盖下半身。
-        if (bottom != null)
+        if (legs != null)
         {
             Vector2[] lower =
             {
@@ -92,21 +74,35 @@ public static class CharacterArt
         c.DrawLine(new Vector2(-4f, -7f), new Vector2(0f, 3f), new Color(Palette.Ink, 0.75f), 1.5f, true);
         c.DrawLine(new Vector2(4f, -7f), new Vector2(0f, 3f), new Color(Palette.Ink, 0.75f), 1.5f, true);
 
-        DrawHair(c, look.Hair, head);
-        DrawHeadwear(c, head);
+        DrawHair(c, look.Hair);
 
         float eyeShift = facingRight ? 1.3f : -1.3f;
         c.DrawCircle(new Vector2(-2f + eyeShift, -16.5f), 0.85f, Palette.Ink);
         c.DrawCircle(new Vector2(2f + eyeShift, -16.5f), 0.85f, Palette.Ink);
 
-        // 鞋子
-        Color footColor = shoes?.Config.Color ?? Palette.Ink;
+        // 手套：垂在身侧的双手。
+        Color gloveColor = gloves?.Config.Color ?? new Color(Palette.Ink, 0.82f);
+        c.DrawCircle(new Vector2(-hemX + 0.5f, 2.4f), 2.1f, gloveColor);
+        c.DrawCircle(new Vector2(hemX - 0.5f, 2.4f), 2.1f, gloveColor);
+
+        // 储物袋：挂在腰带一侧。
+        if (pouch != null)
+        {
+            var bagCenter = new Vector2(hemX - 2.4f, 5.2f);
+            c.DrawRect(new Rect2(bagCenter - new Vector2(2.4f, 2.6f), new Vector2(4.8f, 5.2f)),
+                pouch.Config.Color);
+            c.DrawRect(new Rect2(bagCenter - new Vector2(2.4f, 2.6f), new Vector2(4.8f, 5.2f)),
+                new Color(Palette.Ink, 0.55f), false, 0.8f);
+        }
+
+        // 鞋履
+        Color footColor = boots?.Config.Color ?? Palette.Ink;
         c.DrawEllipse(new Vector2(-4.5f, 15f), 4.6f, 2.4f, footColor, true, -1f, true);
         c.DrawEllipse(new Vector2(4.5f, 15f), 4.6f, 2.4f, footColor, true, -1f, true);
     }
 
     /// <summary>六种发型：只改头部轮廓，不引入贴图。</summary>
-    private static void DrawHair(CanvasItem c, string hair, EquippedItem? head)
+    private static void DrawHair(CanvasItem c, string hair)
     {
         Color hairColor = new("#2A2C28");
         Color skin = new("#E8CDA8");
@@ -133,11 +129,8 @@ public static class CharacterArt
                 break;
             case "道士发":
                 c.DrawCircle(new Vector2(0f, -26.5f), 3.4f, hairColor);
-                if (head == null)
-                {
-                    c.DrawLine(new Vector2(-3f, -25.5f), new Vector2(4f, -27.5f),
-                        new Color(Palette.Cinnabar, 0.85f), 1.4f, true);
-                }
+                c.DrawLine(new Vector2(-3f, -25.5f), new Vector2(4f, -27.5f),
+                    new Color(Palette.Cinnabar, 0.85f), 1.4f, true);
                 break;
             case "短散发":
                 c.DrawLine(new Vector2(-6f, -21f), new Vector2(-7.5f, -13f), hairColor, 2.6f, true);
@@ -146,29 +139,5 @@ public static class CharacterArt
             case "寸头":
                 break;
         }
-    }
-
-    /// <summary>头饰：簪或冠，颜色来自装备。</summary>
-    private static void DrawHeadwear(CanvasItem c, EquippedItem? head)
-    {
-        if (head == null) return;
-        Color color = head.Config.Color;
-        if (head.Config.Style == "pin")
-        {
-            c.DrawLine(new Vector2(-4f, -25f), new Vector2(5f, -27f), color, 1.8f, true);
-            c.DrawCircle(new Vector2(5f, -27f), 1.6f, color);
-            return;
-        }
-
-        Vector2[] crown =
-        {
-            new(-5.5f, -24f), new(-3.5f, -28f), new(0f, -25f),
-            new(3.5f, -28f), new(5.5f, -24f), new(0f, -23f),
-        };
-        c.DrawColoredPolygon(crown, color);
-        c.DrawPolyline(new[]
-        {
-            crown[0], crown[1], crown[2], crown[3], crown[4], crown[5], crown[0],
-        }, new Color(Palette.Ink, 0.65f), 1.2f, true);
     }
 }

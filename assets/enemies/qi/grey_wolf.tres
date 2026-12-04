@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/assets/EnemyData.cs" id="1_en"]
+
+[resource]
+script = ExtResource("1_en")
+Id = "grey_wolf"
+Name = "灰狼"
+Description = "山中饿狼所化，扑击迅猛，皮薄血少。"
+RealmId = "qi"
+Tier = 1
+Shape = "beast"
+BodyHex = "#3C3A34"
+AccentHex = "#B8863E"
+Scale = 0.95
+HealthMul = 0.82
+DamageMul = 1.02
+SpeedMul = 1.16
+Weight = 2.0

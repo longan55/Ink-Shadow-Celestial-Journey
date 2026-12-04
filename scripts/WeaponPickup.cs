@@ -83,7 +83,7 @@ public partial class WeaponPickup : Area2D
 
         // 悬浮兵器
         WeaponVisuals.DrawWeapon(this, center, -0.55f + Mathf.Sin(_time * 1.3f) * 0.08f, 0.72f,
-            Weapon.Id, Weapon.Tint, _playerNear ? 0.5f + 0.3f * pulse : 0.12f);
+            Weapon.Category, Weapon.Tint, _playerNear ? 0.5f + 0.3f * pulse : 0.12f);
 
         if (!_playerNear) return;
 

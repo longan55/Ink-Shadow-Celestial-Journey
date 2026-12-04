@@ -108,7 +108,7 @@ public partial class Projectile : Area2D
 
         // 虚影固定朝向飞行方向，绝不在空中旋转。
         DrawSetTransform(Vector2.Zero, _velocity.Angle(), new Vector2(scale, scale));
-        switch (_weapon.Id)
+        switch (_weapon.Category)
         {
             case "bow":
                 WeaponVisuals.DrawArrowProjectile(this, qiTint, 0.35f + _chargeRatio * 0.6f);

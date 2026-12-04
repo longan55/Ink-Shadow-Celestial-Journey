@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/assets/EnemyData.cs" id="1_en"]
+
+[resource]
+script = ExtResource("1_en")
+Id = "ancient_nightmare"
+Name = "太古凶魇"
+Description = "远古战场所遗的凶魇，威压摄人。"
+RealmId = "nascent"
+Tier = 4
+Shape = "wraith"
+BodyHex = "#1E1A24"
+AccentHex = "#7C67C4"
+Scale = 1.3
+HealthMul = 1.12
+DamageMul = 1.2
+SpeedMul = 1.02
+Weight = 1.5

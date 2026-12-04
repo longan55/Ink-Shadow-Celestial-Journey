@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/assets/WeaponData.cs" id="1_wp"]
+
+[resource]
+script = ExtResource("1_wp")
+Id = "dao_core"
+Name = "血煞刀"
+Description = "刀走偏锋，力劈山河｜重伤易伤"
+Category = "dao"
+Tier = 3
+Realm = "结丹"
+RealmId = "core"
+BaseDamage = 380.0
+ProjectileSpeed = 900.0
+Range = 620.0
+ProjectileScale = 1.1
+SpiritCost = 11.0
+SpiritCostPct = 0.045
+AttackStyle = "qi"
+TintHex = "#B23A2E"
+Effect = "wound"
+PierceCount = 0
+PierceFalloff = 0.8
+WoundBonus = 0.35
+WoundDuration = 4.0
+StunDuration = 0.8
+Knockback = 0.0
+DotDamage = 0.0
+DotDuration = 3.0
+DotInterval = 0.5

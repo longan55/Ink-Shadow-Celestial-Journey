@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/assets/EnemyData.cs" id="1_en"]
+
+[resource]
+script = ExtResource("1_en")
+Id = "wandering_soul"
+Name = "游魂"
+Description = "含怨而死的残魂，飘忽不定，气血较厚。"
+RealmId = "qi"
+Tier = 1
+Shape = "ghost"
+BodyHex = "#2E3A3C"
+AccentHex = "#4E7F8C"
+Scale = 1.05
+HealthMul = 1.06
+DamageMul = 0.86
+SpeedMul = 0.94
+Weight = 1.2

@@ -7,6 +7,8 @@ public partial class Enemy : CharacterBody2D
 {
     public Main Game = null!;
     public StageConfig Stage = new();
+    /// <summary>妖兽种类：决定形象、体型与气血/伤害/移速倍率。</summary>
+    public EnemyConfig Kind = EnemyConfig.Default;
     public float MaxHealth = 100f;
     public float Health = 100f;
     public float Speed = 112f;
@@ -38,10 +40,11 @@ public partial class Enemy : CharacterBody2D
     private Color _dotTint = Palette.Jade;
     private bool _dead;
 
-    public void Setup(Main game, StageConfig stage)
+    public void Setup(Main game, StageConfig stage, EnemyConfig kind)
     {
         Game = game;
         Stage = stage;
+        Kind = kind;
     }
 
     public override void _Ready()
@@ -49,16 +52,17 @@ public partial class Enemy : CharacterBody2D
         CollisionLayer = 1u << 1;
         CollisionMask = 0u;
 
+        float bodyScale = Mathf.Max(0.4f, Kind.Scale);
         AddChild(new CollisionShape2D
         {
-            Shape = new CircleShape2D { Radius = 14f },
+            Shape = new CircleShape2D { Radius = 14f * bodyScale },
         });
 
         _rng.Randomize();
         float scale = Mathf.Max(0.05f, Stage.Scale);
-        MaxHealth = 100f * scale * _rng.RandfRange(0.9f, 1.1f);
+        MaxHealth = 100f * scale * Mathf.Max(0.1f, Kind.HealthMul) * _rng.RandfRange(0.9f, 1.1f);
         Health = MaxHealth;
-        Speed = 112f * Mathf.Max(0.1f, Stage.MoveScale);
+        Speed = 112f * Mathf.Max(0.1f, Stage.MoveScale) * Mathf.Max(0.1f, Kind.SpeedMul);
 
         _time = _rng.RandfRange(0f, 10f);
         _spawnGrace = 0.8f;
@@ -145,7 +149,8 @@ public partial class Enemy : CharacterBody2D
         if (Game.IsPlayerAlive && distance < 34f && _contactTimer <= 0f && _spawnGrace <= 0f && !stunned)
         {
             _contactTimer = 0.9f;
-            Game.Player.TakeDamage(10f * Mathf.Max(0.05f, Stage.Scale), directionToPlayer);
+            Game.Player.TakeDamage(10f * Mathf.Max(0.05f, Stage.Scale)
+                * Mathf.Max(0.1f, Kind.DamageMul), directionToPlayer);
         }
 
         QueueRedraw();
@@ -296,43 +301,25 @@ public partial class Enemy : CharacterBody2D
 
     public override void _Draw()
     {
-        float bob = Mathf.Sin(_time * 2.1f) * 2.6f;
-        var ink = new Color(0.095f, 0.105f, 0.105f, 0.94f);
+        float bodyScale = Mathf.Max(0.4f, Kind.Scale);
 
-        DrawEllipse(new Vector2(0f, 12f), 17f, 6f, new Color(0.14f, 0.15f, 0.14f, 0.13f), true, -1f, true);
+        DrawEllipse(new Vector2(0f, 12f * bodyScale), 17f * bodyScale, 6f * bodyScale,
+            new Color(0.14f, 0.15f, 0.14f, 0.13f), true, -1f, true);
 
-        DrawSetTransform(new Vector2(0f, bob), 0f, Vector2.One);
-
-        // 飘散的下摆
-        for (int i = 0; i < 3; i++)
-        {
-            float sway = Mathf.Sin(_time * 2.3f + i * 1.8f) * 4f;
-            DrawPolyline(new[]
-            {
-                new Vector2(-7f + i * 7f, 9f),
-                new Vector2(-9f + i * 8f + sway * 0.5f, 19f),
-                new Vector2(-11f + i * 9f + sway, 29f),
-            }, new Color(0.10f, 0.11f, 0.11f, 0.32f - i * 0.06f), 3.2f - i * 0.6f, true);
-        }
-
-        // 墨团本体
-        DrawCircle(new Vector2(0f, 0f), 15f, ink);
-        DrawCircle(new Vector2(-9f, 2f), 10f, ink);
-        DrawCircle(new Vector2(9f, 2f), 10f, ink);
-        DrawCircle(new Vector2(0f, -8f), 10f, ink);
-        DrawCircle(new Vector2(-4f, 8f), 7f, ink);
-        DrawCircle(new Vector2(5f, 7f), 7f, ink);
-        DrawArc(new Vector2(0f, 0f), 15f, 0f, Mathf.Tau, 28,
-            new Color(0.27f, 0.29f, 0.28f, 0.28f), 2f, true);
+        // 妖兽本体：形状、配色、体型与呼吸起伏都由种类决定。
+        MonsterArt.DrawBody(this, Kind, _time);
+        DrawSetTransform(Vector2.Zero, 0f, Vector2.One);
 
         // 血色双目；眩晕时神志涣散，变成灰白。
         bool stunned = _stunTimer > 0f;
         Color eye = stunned ? new Color(0.52f, 0.52f, 0.48f) : new Color("#C8402F");
         float eyePulse = 0.5f + 0.5f * Mathf.Sin(_time * 3.4f);
-        DrawCircle(new Vector2(-5f, -2f), 4f, new Color(eye, 0.16f + 0.08f * eyePulse));
-        DrawCircle(new Vector2(5f, -2f), 4f, new Color(eye, 0.16f + 0.08f * eyePulse));
-        DrawCircle(new Vector2(-5f, -2f), 1.7f, eye);
-        DrawCircle(new Vector2(5f, -2f), 1.7f, eye);
+        var eyeLeft = new Vector2(-5f, -2f) * bodyScale;
+        var eyeRight = new Vector2(5f, -2f) * bodyScale;
+        DrawCircle(eyeLeft, 4f * bodyScale, new Color(eye, 0.16f + 0.08f * eyePulse));
+        DrawCircle(eyeRight, 4f * bodyScale, new Color(eye, 0.16f + 0.08f * eyePulse));
+        DrawCircle(eyeLeft, 1.7f * bodyScale, eye);
+        DrawCircle(eyeRight, 1.7f * bodyScale, eye);
 
         // 被棍击退时的残影速度线。
         if (_knockback.Length() > 90f)
@@ -355,47 +342,49 @@ public partial class Enemy : CharacterBody2D
         if (_hitFlash > 0.01f)
         {
             var flash = new Color(1f, 1f, 1f, 0.32f * _hitFlash);
-            DrawCircle(new Vector2(0f, 0f), 15f, flash);
-            DrawCircle(new Vector2(-9f, 2f), 10f, flash);
-            DrawCircle(new Vector2(9f, 2f), 10f, flash);
-            DrawCircle(new Vector2(0f, -8f), 10f, flash);
+            DrawEllipse(Vector2.Zero, 19f * bodyScale, 16f * bodyScale, flash, true, -1f, true);
+            DrawCircle(new Vector2(-5f, -2f) * bodyScale, 4f * bodyScale, flash);
+            DrawCircle(new Vector2(5f, -2f) * bodyScale, 4f * bodyScale, flash);
         }
 
         DrawSetTransform(Vector2.Zero, 0f, Vector2.One);
 
-        // 境界名与数字等级，便于判断越级风险。
-        string stageLabel = $"{Stage.Realm} · {Stage.Stage}  Lv.{Stage.Level}";
-        DrawString(NameFont, new Vector2(-70f, -50f), stageLabel, HorizontalAlignment.Center,
-            140f, 11, new Color(0.16f, 0.17f, 0.16f, 0.62f));
+        // 种类、境界与数字等级，便于判断越级风险。
+        string stageLabel = $"{Kind.Name} · {Stage.Realm}{Stage.Stage} Lv.{Stage.Level}";
+        DrawString(NameFont, new Vector2(-84f, -50f * bodyScale), stageLabel, HorizontalAlignment.Center,
+            168f, 11, new Color(0.16f, 0.17f, 0.16f, 0.62f));
 
         if (Health < MaxHealth)
         {
             float ratio = Mathf.Clamp(Health / MaxHealth, 0f, 1f);
-            DrawRect(new Rect2(-19f, -38f, 38f, 4f), new Color(0.10f, 0.10f, 0.10f, 0.35f));
-            DrawRect(new Rect2(-19f, -38f, 38f * ratio, 4f), new Color(Palette.Cinnabar, 0.9f));
+            float barY = -38f * bodyScale;
+            float barW = 38f * bodyScale;
+            DrawRect(new Rect2(-barW * 0.5f, barY, barW, 4f), new Color(0.10f, 0.10f, 0.10f, 0.35f));
+            DrawRect(new Rect2(-barW * 0.5f, barY, barW * ratio, 4f), new Color(Palette.Cinnabar, 0.9f));
         }
 
         // 状态小标记：伤（红）/ 晕（金或雷紫）/ 蚀（灵根色）/ 麻痹（雷色），便于一眼分辨。
+        float pipY = -33f * bodyScale;
         float pipX = -19f;
         if (_woundTimer > 0f)
         {
-            DrawRect(new Rect2(pipX, -33f, 8f, 3f), new Color("#8C2F2A", 0.95f));
+            DrawRect(new Rect2(pipX, pipY, 8f, 3f), new Color("#8C2F2A", 0.95f));
             pipX += 10f;
         }
         if (_stunTimer > 0f)
         {
-            DrawRect(new Rect2(pipX, -33f, 8f, 3f), new Color(_stunTint, 0.95f));
+            DrawRect(new Rect2(pipX, pipY, 8f, 3f), new Color(_stunTint, 0.95f));
             pipX += 10f;
         }
         if (_dotTimer > 0f)
         {
-            DrawRect(new Rect2(pipX, -33f, 8f, 3f), new Color(_dotTint, 0.95f));
+            DrawRect(new Rect2(pipX, pipY, 8f, 3f), new Color(_dotTint, 0.95f));
             pipX += 10f;
         }
         if (_paralysis > 0f)
         {
             Color paralysisTint = Game.Player?.Root?.Color ?? new Color("#7C67C4");
-            DrawRect(new Rect2(pipX, -33f, 8f, 3f), new Color(paralysisTint, 0.95f));
+            DrawRect(new Rect2(pipX, pipY, 8f, 3f), new Color(paralysisTint, 0.95f));
         }
     }
 
