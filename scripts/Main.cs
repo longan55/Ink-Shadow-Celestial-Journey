@@ -108,6 +108,10 @@ public partial class Main : Node2D
         AddChild(pauseLayer);
         pauseLayer.AddChild(new PauseMenu { Name = "PauseMenu" });
 
+        var devLayer = new CanvasLayer { Name = "DevLayer", Layer = 30 };
+        AddChild(devLayer);
+        devLayer.AddChild(new DevConsole { Name = "DevConsole", Player = Player });
+
         SpawnStartingPickups();
 
         for (int i = 0; i < 8; i++) SpawnEnemy();

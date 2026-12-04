@@ -22,6 +22,10 @@ public partial class StartMenu : Control
     private int _colorIndex;
     private int _styleIndex;
 
+    private float _previewTime;
+    private StyleBoxFlat? _previewPanel;
+    private StyleBoxFlat? _previewInner;
+
     public override void _Ready()
     {
         Input.MouseMode = Input.MouseModeEnum.Visible;
@@ -38,6 +42,13 @@ public partial class StartMenu : Control
 
         _selected = ResolveInitialRoot();
         BuildMenu();
+        QueueRedraw();
+    }
+
+    public override void _Process(double delta)
+    {
+        // 驱动左侧形象预览的呼吸与衣摆摆动；选择器变化时也即时重绘。
+        _previewTime += (float)delta;
         QueueRedraw();
     }
 
@@ -401,6 +412,8 @@ public partial class StartMenu : Control
     {
         Vector2 size = Size;
 
+        DrawCharacterPreview();
+
         // 淡墨圆月
         var moon = new Vector2(size.X * 0.5f, size.Y * 0.20f + 10f);
         DrawCircle(moon, 132f, new Color(Palette.Ink, 0.03f));
@@ -425,6 +438,96 @@ public partial class StartMenu : Control
             new Color(Palette.Ink, 0.38f), HorizontalAlignment.Center, size.X);
         Text("墨影仙途 · Demo", new Vector2(0f, size.Y - 24f), 12,
             new Color(Palette.Ink, 0.26f), HorizontalAlignment.Center, size.X);
+    }
+
+    private void EnsurePreviewStyles()
+    {
+        if (_previewPanel != null) return;
+        _previewPanel = new StyleBoxFlat
+        {
+            BgColor = new Color(0.95f, 0.92f, 0.84f, 0.94f),
+            BorderColor = new Color(Palette.Ink, 0.5f),
+            ShadowColor = new Color(0f, 0f, 0f, 0.22f),
+            ShadowSize = 14,
+        };
+        _previewPanel.SetCornerRadiusAll(12);
+        _previewPanel.SetBorderWidthAll(2);
+        _previewPanel.SetContentMarginAll(10);
+
+        _previewInner = new StyleBoxFlat { BgColor = new Color(Palette.Ink, 0.05f) };
+        _previewInner.SetCornerRadiusAll(8);
+    }
+
+    /// <summary>大厅左侧的角色形象预览：随性别/发型/服色/风格实时变化。</summary>
+    private void DrawCharacterPreview()
+    {
+        EnsurePreviewStyles();
+        Vector2 size = Size;
+        AppearanceState look = RunState.SelectedAppearance ?? new AppearanceState();
+        AppearanceStyleConfig? style = _config.Appearance.StyleById(look.StyleId);
+        AppearanceColorConfig? colorCfg = _config.Appearance.ColorById(look.ColorId);
+        Color aura = _selected?.Color ?? Palette.Jade;
+
+        const float pw = 170f;
+        const float ph = 336f;
+        float px = 20f;
+        float py = size.Y * 0.5f - ph * 0.5f + 4f;
+        var panel = new Rect2(px, py, pw, ph);
+        DrawStyleBox(_previewPanel!, panel);
+
+        var inner = new Rect2(px + 12f, py + 40f, pw - 24f, ph - 56f);
+        DrawStyleBox(_previewInner!, inner);
+
+        Text("当 前 形 象", new Vector2(px, py + 20f), 15, new Color(Palette.Ink, 0.78f),
+            HorizontalAlignment.Center, pw);
+
+        // 灵气光环：颜色随所选灵根。
+        var chest = new Vector2(px + pw * 0.5f, py + ph * 0.46f);
+        DrawCircle(chest, 72f, new Color(aura, 0.06f));
+        DrawCircle(chest, 46f, new Color(aura, 0.10f));
+
+        // 角色立绘：脚下中心位于面板下部，带轻微呼吸浮动与衣摆摆动。
+        const float scale = 4.2f;
+        var feet = new Vector2(px + pw * 0.5f, py + ph * 0.74f);
+        float bob = Mathf.Sin(_previewTime * 2f) * 1.6f;
+        DrawSetTransform(feet + new Vector2(0f, bob), 0f, new Vector2(scale, scale));
+        CharacterArt.DrawBody(this, look, _config, null, _previewTime, 0f, true);
+        DrawSetTransform(Vector2.Zero, 0f, Vector2.One);
+
+        // 地面投影
+        DrawEllipse(feet + new Vector2(0f, 3f), 24f, 6f, new Color(0.1f, 0.1f, 0.1f, 0.16f),
+            true, -1f, true);
+
+        // 风格名称 + 属性加成
+        float infoY = py + ph + 12f;
+        Text(style?.Name ?? look.StyleId, new Vector2(px, infoY), 14,
+            colorCfg?.Color ?? Palette.Ink, HorizontalAlignment.Center, pw);
+
+        float move = (style?.MovePct ?? 0f) * 100f;
+        float spirit = (style?.SpiritPct ?? 0f) * 100f;
+        float regen = (style?.RegenPct ?? 0f) * 100f;
+        string bonus = $"移速 {move:+0;-0;0}  灵力 {spirit:+0;-0;0}  回复 {regen:+0;-0;0}";
+        Text(bonus, new Vector2(px, infoY + 19f), 11, new Color(Palette.Ink, 0.5f),
+            HorizontalAlignment.Center, pw);
+
+        // 衣色色板：圆点指示当前选择。
+        int colorCount = _config.Appearance.Colors.Count;
+        if (colorCount > 0)
+        {
+            float dotY = infoY + 42f;
+            float totalW = (colorCount - 1) * 22f;
+            float startX = px + pw * 0.5f - totalW * 0.5f;
+            for (int i = 0; i < colorCount; i++)
+            {
+                AppearanceColorConfig c = _config.Appearance.Colors[i];
+                var dot = new Vector2(startX + i * 22f, dotY);
+                DrawCircle(dot, 7f, c.Color);
+                if (c.Id == look.ColorId)
+                {
+                    DrawArc(dot, 9.5f, 0f, Mathf.Tau, 28, Palette.Cinnabar, 2f, true);
+                }
+            }
+        }
     }
 
     private void Text(string content, Vector2 position, int fontSize, Color color,

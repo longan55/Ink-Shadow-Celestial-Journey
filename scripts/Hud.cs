@@ -152,7 +152,7 @@ public partial class Hud : Control
     private void DrawStamina()
     {
         float x = 28f;
-        float y = 116f;
+        float y = 150f;
         bool exhausted = Player.Stamina <= 0.5f;
 
         Text("体力", new Vector2(x, y), 14,
@@ -181,7 +181,7 @@ public partial class Hud : Control
     private void DrawExp()
     {
         float x = 28f;
-        float y = 146f;
+        float y = 180f;
         StageConfig stage = Player.Progress.Stage(Game.Config);
         bool maxed = Player.Progress.StageIndex >= Game.Config.Cultivation.Stages.Count - 1;
 
@@ -204,11 +204,11 @@ public partial class Hud : Control
         PlayerStats stats = Player.Stats;
         string line1 = $"移速 {stats.MoveSpeedPoints:0}    攻速 {stats.AttackSpeed:0.00}    " +
                        $"暴击 {stats.CritRate * 100f:0}%    暴伤 {1f + stats.CritEffect:0.0}x";
-        Text(line1, new Vector2(28f, 178f), 11, new Color(Palette.Ink, 0.5f));
+        Text(line1, new Vector2(28f, 212f), 11, new Color(Palette.Ink, 0.5f));
 
         string line2 = $"伤害 ×{Player.DamageMultiplier:0.00}    减伤 {stats.DamageReduction * 100f:0}%    " +
                        $"灵力回复 {stats.SpiritRegen:0.0}/s";
-        Text(line2, new Vector2(28f, 194f), 11, new Color(Palette.Ink, 0.38f));
+        Text(line2, new Vector2(28f, 228f), 11, new Color(Palette.Ink, 0.38f));
 
         if (Player.RootAwakened && Player.Root?.Id == "dark")
         {
@@ -216,7 +216,7 @@ public partial class Hud : Control
                 ? $"噬魂 x{Player.SoulStacks}   伤害 +{Player.SoulDamageBonus * 100f:0}% · " +
                   $"移速 +{Player.SoulMoveBonus * 100f:0}%   余 {Player.SoulTimeLeft:0.0}s"
                 : "噬魂 未积 · 击杀敌人可吸取精魄";
-            Text(soul, new Vector2(28f, 210f), 11,
+            Text(soul, new Vector2(28f, 244f), 11,
                 new Color(Player.Root.Color, Player.SoulStacks > 0 ? 0.9f : 0.55f));
         }
     }
@@ -224,7 +224,7 @@ public partial class Hud : Control
     private void DrawEquipment()
     {
         float x = 28f;
-        float y = 232f;
+        float y = 266f;
         Text("装备", new Vector2(x, y), 13, new Color(Palette.Ink, 0.62f));
 
         y += 17f;

@@ -63,8 +63,8 @@ public sealed class GameConfig
     public float CritEffect = 1f;
     public float SpiritRegen = 2f;
     public float StaminaRegen = 24f;
-    public float MovementStaminaCost = 8f;
-    public float ChargeStaminaCost = 22f;
+    public float MovementStaminaCost = 4f;
+    public float ChargeStaminaCost = 16f;
     public float ExhaustedMoveMultiplier = 0.55f;
 
     public float AttackInterval = 0.35f;

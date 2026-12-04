@@ -11,8 +11,8 @@
     "spirit_regen": 1.0,
     "spirit_absorb_per_point": 0.0,
     "stamina_regen": 24.0,
-    "movement_stamina_cost": 8.0,
-    "charge_stamina_cost": 22.0,
+    "movement_stamina_cost": 4.0,
+    "charge_stamina_cost": 16.0,
     "exhausted_move_multiplier": 0.55
   },
   "combat": {

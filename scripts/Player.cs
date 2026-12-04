@@ -373,7 +373,12 @@ public partial class Player : CharacterBody2D
     {
         if (!Alive || amount <= 0f) return;
         Progress.Exp += amount;
+        ResolveLevelUps();
+    }
 
+    /// <summary>结算修为溢出导致的连续突破；满级后不再累积。</summary>
+    private void ResolveLevelUps()
+    {
         int guard = 0;
         while (guard++ < 64 && Progress.StageIndex < Config.Cultivation.Stages.Count - 1)
         {
@@ -394,6 +399,44 @@ public partial class Player : CharacterBody2D
 
         // 已达满级：不再累积修为。
         if (Progress.StageIndex >= Config.Cultivation.Stages.Count - 1) Progress.Exp = 0f;
+    }
+
+    /// <summary>开发者：直接加减修为（负数扣减），自动结算突破。</summary>
+    public void DevAdjustExp(float delta)
+    {
+        if (Progress == null) return;
+        Progress.Exp = Mathf.Max(0f, Progress.Exp + delta);
+        ResolveLevelUps();
+        SaveProgress();
+    }
+
+    /// <summary>开发者：跳到指定境界索引，修为清零并回满状态。</summary>
+    public void DevSetStage(int index)
+    {
+        if (Progress == null) return;
+        int max = Mathf.Max(0, Config.Cultivation.Stages.Count - 1);
+        Progress.StageIndex = Mathf.Clamp(index, 0, max);
+        Progress.Exp = 0f;
+        RebuildStats(true);
+        SaveProgress();
+    }
+
+    /// <summary>开发者：调整天赋。</summary>
+    public void DevAdjustTalent(float delta)
+    {
+        if (Progress == null) return;
+        Progress.Talent = Mathf.Clamp(Progress.Talent + delta,
+            Config.Cultivation.TalentMin, Config.Cultivation.TalentMax);
+        RebuildStats(false);
+        SaveProgress();
+    }
+
+    /// <summary>开发者：回满气血、灵力、体力。</summary>
+    public void DevHealFull()
+    {
+        Health = MaxHealth;
+        Spirit = Stats.MaxSpirit;
+        Stamina = MaxStamina;
     }
 
     private void RebuildStats(bool healToFull)
@@ -613,92 +656,8 @@ public partial class Player : CharacterBody2D
         }
 
         DrawSetTransform(new Vector2(0f, bob), 0f, Vector2.One);
-
-        AppearanceState look = Progress?.Appearance ?? new AppearanceState();
-        AppearanceColorConfig? baseColor = Config.Appearance.ColorById(look.ColorId);
-        EquippedItem? top = Progress?.Loadout.Get(EquipmentSlot.Top);
-        EquippedItem? bottom = Progress?.Loadout.Get(EquipmentSlot.Bottom);
-        EquippedItem? cloak = Progress?.Loadout.Get(EquipmentSlot.Cloak);
-        EquippedItem? head = Progress?.Loadout.Get(EquipmentSlot.Head);
-        EquippedItem? shoes = Progress?.Loadout.Get(EquipmentSlot.Shoes);
-
-        Color robeColor = top?.Config.Color ?? baseColor?.Color ?? new Color("#DCD3BE");
-        Color lowerColor = bottom?.Config.Color ?? robeColor.Darkened(0.10f);
-        string styleId = top?.Config.Style ?? look.StyleId;
-        bool female = look.Gender == "女";
-
-        (float shoulder, float hemX, float hemY) = styleId switch
-        {
-            "tight" => (7.0f, 9.0f, 11f),
-            "robe" => (8.6f, 12.6f, 16f),
-            "scholar" => (8.2f, 11.6f, 15f),
-            "martial" => (7.8f, 10.4f, 12f),
-            "cloud" => (8.2f, 12.0f, 15f),
-            _ => (8.0f, 11.5f, 14f),
-        };
-        if (female) shoulder -= 0.9f;
-
-        float skirt = Mathf.Sin(_sway * 7f) * (speed > 12f ? 1.7f : 0f);
-
-        // 披风画在身体之后。
-        if (cloak != null)
-        {
-            Color cloakColor = cloak.Config.Color;
-            Vector2[] cape =
-            {
-                new(-shoulder - 1f, -8f), new(shoulder + 1f, -8f),
-                new(shoulder + 5f, hemY - 1f), new(0f, hemY + 4f),
-                new(-shoulder - 5f, hemY - 1f),
-            };
-            DrawColoredPolygon(cape, new Color(cloakColor, 0.92f));
-            DrawPolyline(new[]
-            {
-                cape[0], cape[1], cape[2], cape[3], cape[4], cape[0],
-            }, new Color(Palette.Ink, 0.7f), 1.5f, true);
-        }
-
-        // 道袍 / 劲装轮廓
-        Vector2[] robe =
-        {
-            new(-shoulder, -10f), new(shoulder, -10f), new(hemX + skirt, 8f),
-            new(hemX - 2f, hemY), new(-hemX + 2f, hemY), new(-hemX + skirt, 8f),
-        };
-        DrawColoredPolygon(robe, robeColor);
-
-        // 下衣覆盖下半身。
-        if (bottom != null)
-        {
-            Vector2[] lower =
-            {
-                new(-hemX + 1.2f, 3f), new(hemX - 1.2f, 3f),
-                new(hemX - 2f, hemY), new(-hemX + 2f, hemY),
-            };
-            DrawColoredPolygon(lower, lowerColor);
-        }
-
-        DrawPolyline(new[]
-        {
-            robe[0], robe[1], robe[2], robe[3], robe[4], robe[5], robe[0],
-        }, Palette.Ink, 1.7f, true);
-
-        // 腰带与衣襟
-        DrawLine(new Vector2(-hemX + 1f, 2f), new Vector2(hemX - 1f, 2f),
-            new Color(Palette.Cinnabar, 0.9f), 3f, true);
-        DrawLine(new Vector2(-4f, -7f), new Vector2(0f, 3f), new Color(Palette.Ink, 0.75f), 1.5f, true);
-        DrawLine(new Vector2(4f, -7f), new Vector2(0f, 3f), new Color(Palette.Ink, 0.75f), 1.5f, true);
-
-        DrawHair(look.Hair, head);
-        DrawHeadwear(head);
-
-        float eyeShift = AimDirection.X >= 0f ? 1.3f : -1.3f;
-        DrawCircle(new Vector2(-2f + eyeShift, -16.5f), 0.85f, Palette.Ink);
-        DrawCircle(new Vector2(2f + eyeShift, -16.5f), 0.85f, Palette.Ink);
-
-        // 鞋子
-        Color footColor = shoes?.Config.Color ?? Palette.Ink;
-        DrawEllipse(new Vector2(-4.5f, 15f), 4.6f, 2.4f, footColor, true, -1f, true);
-        DrawEllipse(new Vector2(4.5f, 15f), 4.6f, 2.4f, footColor, true, -1f, true);
-
+        CharacterArt.DrawBody(this, Progress?.Appearance ?? new AppearanceState(), Config,
+            Progress?.Loadout, _sway, speed, AimDirection.X >= 0f);
         DrawSetTransform(Vector2.Zero, 0f, Vector2.One);
 
         // 手持兵器 / 空手
@@ -720,70 +679,4 @@ public partial class Player : CharacterBody2D
         }
     }
 
-    /// <summary>六种发型：只改头部轮廓，不引入贴图。</summary>
-    private void DrawHair(string hair, EquippedItem? head)
-    {
-        Color hairColor = new("#2A2C28");
-        Color skin = new("#E8CDA8");
-        var center = new Vector2(0f, -18f);
-
-        if (hair == "光头")
-        {
-            DrawCircle(center, 8f, skin);
-            return;
-        }
-
-        DrawCircle(center, 8.2f, hairColor);
-        DrawCircle(new Vector2(0f, -16.8f), 6.1f, skin);
-
-        switch (hair)
-        {
-            case "长散发":
-                DrawLine(new Vector2(-6.2f, -20f), new Vector2(-7.2f, -7f), hairColor, 3.2f, true);
-                DrawLine(new Vector2(6.2f, -20f), new Vector2(7.2f, -7f), hairColor, 3.2f, true);
-                break;
-            case "长扎发":
-                DrawCircle(new Vector2(0f, -27f), 3.2f, hairColor);
-                DrawLine(new Vector2(1.5f, -25f), new Vector2(7f, -6f), hairColor, 3f, true);
-                break;
-            case "道士发":
-                DrawCircle(new Vector2(0f, -26.5f), 3.4f, hairColor);
-                if (head == null)
-                {
-                    DrawLine(new Vector2(-3f, -25.5f), new Vector2(4f, -27.5f),
-                        new Color(Palette.Cinnabar, 0.85f), 1.4f, true);
-                }
-                break;
-            case "短散发":
-                DrawLine(new Vector2(-6f, -21f), new Vector2(-7.5f, -13f), hairColor, 2.6f, true);
-                DrawLine(new Vector2(6f, -21f), new Vector2(7.5f, -13f), hairColor, 2.6f, true);
-                break;
-            case "寸头":
-                break;
-        }
-    }
-
-    /// <summary>头饰：簪或冠，颜色来自装备。</summary>
-    private void DrawHeadwear(EquippedItem? head)
-    {
-        if (head == null) return;
-        Color color = head.Config.Color;
-        if (head.Config.Style == "pin")
-        {
-            DrawLine(new Vector2(-4f, -25f), new Vector2(5f, -27f), color, 1.8f, true);
-            DrawCircle(new Vector2(5f, -27f), 1.6f, color);
-            return;
-        }
-
-        Vector2[] crown =
-        {
-            new(-5.5f, -24f), new(-3.5f, -28f), new(0f, -25f),
-            new(3.5f, -28f), new(5.5f, -24f), new(0f, -23f),
-        };
-        DrawColoredPolygon(crown, color);
-        DrawPolyline(new[]
-        {
-            crown[0], crown[1], crown[2], crown[3], crown[4], crown[5], crown[0],
-        }, new Color(Palette.Ink, 0.65f), 1.2f, true);
-    }
 }
