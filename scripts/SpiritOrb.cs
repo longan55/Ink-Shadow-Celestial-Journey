@@ -2,44 +2,44 @@ using Godot;
 
 namespace InkArcher;
 
-/// <summary>灵力球：随机刷新于战场，靠近自动采集；存在时间与所含灵力成正比。</summary>
-public partial class SpiritOrb : Area2D
+/// <summary>天然灵力球：随机刷新、随时间消散，靠近自动采集。</summary>
+public partial class SpiritOrb : Node2D
 {
     public Main Game = null!;
-    public Player Player = null!;
-    public float Value = 15f;
-    public float Lifetime = 5f;
+    public float Value = 5f;
+    public float Lifetime = 18f;
+    public Color Tint = Palette.Jade;
 
-    public bool Collected { get; private set; }
-
-    private float _age;
     private float _time;
+    private bool _collected;
 
-    public override void _Ready()
+    public void Setup(Main game, float value, float lifetime, Color tint)
     {
-        CollisionLayer = 1u << 4;
-        CollisionMask = 0u;
-        Monitoring = false;
-        ZIndex = 7;
-        _time = GD.Randf() * Mathf.Tau;
+        Game = game;
+        Value = Mathf.Max(0.5f, value);
+        Lifetime = Mathf.Max(2f, lifetime);
+        Tint = tint;
+        ZIndex = 6;
     }
 
-    public override void _PhysicsProcess(double delta)
+    public override void _Process(double delta)
     {
         float dt = (float)delta;
-        _age += dt;
         _time += dt;
 
-        if (_age >= Lifetime)
+        if (_collected) return;
+
+        if (Game.Player != null && Game.Player.Alive
+            && GlobalPosition.DistanceTo(Game.Player.GlobalPosition) < 28f)
         {
-            Expire();
+            Collect();
             return;
         }
 
-        if (!Collected && Player != null && Player.Alive &&
-            GlobalPosition.DistanceTo(Player.GlobalPosition) <= Game.Config.OrbPickupRadius)
+        if (_time >= Lifetime)
         {
-            Collect();
+            Game.OnOrbRemoved(this);
+            QueueFree();
             return;
         }
 
@@ -48,48 +48,36 @@ public partial class SpiritOrb : Area2D
 
     private void Collect()
     {
-        if (Collected) return;
-        Collected = true;
-
-        Player.AddSpirit(Value);
-        InkBurst.Spawn(Game.FxLayer, GlobalPosition, Palette.Jade, 8, 0.7f);
-        Game.OnSpiritOrbRemoved(this);
-        QueueFree();
-    }
-
-    private void Expire()
-    {
-        if (Collected) return;
-        Collected = true;
-
-        InkBurst.Spawn(Game.FxLayer, GlobalPosition, new Color(Palette.Jade, 0.55f), 4, 0.4f);
-        Game?.OnSpiritOrbRemoved(this);
+        _collected = true;
+        Game.Player.GainSpirit(Value, false);
+        FloatingText.Spawn(Game.FxLayer, GlobalPosition + new Vector2(0f, -26f),
+            $"+{Mathf.RoundToInt(Value)} 灵", new Color(Tint, 0.95f), 16);
+        InkBurst.Spawn(Game.FxLayer, GlobalPosition, Tint, 7, 0.8f);
+        Game.OnOrbRemoved(this);
         QueueFree();
     }
 
     public override void _Draw()
     {
-        float remain = Mathf.Clamp(1f - _age / Mathf.Max(0.1f, Lifetime), 0f, 1f);
-        // 最后 25% 存在时间内淡出提示。
-        float fade = Mathf.Clamp(remain / 0.25f, 0f, 1f);
-        float pulse = 0.5f + 0.5f * Mathf.Sin(_time * 3.2f);
-        Color tint = Palette.Jade;
+        float bob = Mathf.Sin(_time * 2.4f) * 3f;
+        float pulse = 0.5f + 0.5f * Mathf.Sin(_time * 4f);
 
-        float bob = Mathf.Sin(_time * 2.4f) * 2.5f;
+        float fade = 1f;
+        float remaining = Lifetime - _time;
+        if (remaining < 3f) fade = Mathf.Clamp(remaining / 3f, 0f, 1f);
+
         var center = new Vector2(0f, bob);
+        DrawCircle(center, 15f + pulse * 2f, new Color(Tint, 0.08f * fade));
+        DrawCircle(center, 10f, new Color(Tint, 0.16f * fade));
+        DrawCircle(center, 5f + pulse * 1.2f, new Color(Tint.Lightened(0.25f), 0.75f * fade));
+        DrawCircle(center, 2.2f, new Color(1f, 1f, 1f, 0.8f * fade));
+        DrawArc(center, 13f, 0f, Mathf.Tau, 26, new Color(Tint, 0.4f * fade), 1.4f, true);
 
-        DrawEllipse(new Vector2(0f, 14f), 13f, 5f, new Color(0.14f, 0.15f, 0.14f, 0.12f * fade),
-            true, -1f, true);
-
-        float radius = 7f + pulse * 1.6f;
-        DrawCircle(center, radius + 9f, new Color(tint, 0.07f * fade));
-        DrawCircle(center, radius + 4f, new Color(tint, 0.16f * fade));
-        DrawCircle(center, radius, new Color(tint, 0.72f * fade));
-        DrawCircle(center, radius * 0.46f, new Color(0.95f, 0.98f, 0.94f, 0.85f * fade));
-
-        // 外圈灵息与剩余时间环。
-        DrawArc(center, radius + 6f, 0f, Mathf.Tau, 28, new Color(tint, 0.35f * fade), 1.2f, true);
-        DrawArc(center, radius + 6f, -Mathf.Pi / 2f,
-            -Mathf.Pi / 2f + Mathf.Tau * remain, 28, new Color(tint, 0.8f * fade), 1.6f, true);
+        for (int i = 0; i < 3; i++)
+        {
+            float angle = _time * 2.2f + i * Mathf.Tau / 3f;
+            Vector2 point = center + new Vector2(Mathf.Cos(angle) * 17f, Mathf.Sin(angle) * 8f);
+            DrawCircle(point, 1.6f, new Color(Tint, 0.55f * fade));
+        }
     }
 }

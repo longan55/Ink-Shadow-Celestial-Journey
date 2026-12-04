@@ -17,11 +17,16 @@ public partial class StartMenu : Control
     private GameConfig _config = null!;
     private SpiritRootConfig? _selected;
     private Label _description = null!;
+    private int _genderIndex;
+    private int _hairIndex;
+    private int _colorIndex;
+    private int _styleIndex;
 
     public override void _Ready()
     {
         Input.MouseMode = Input.MouseModeEnum.Visible;
         _config = GameConfig.Load();
+        InitAppearanceSelection();
 
         // 背景放在负层，避免盖住根节点 _Draw 绘制的标题与月色。
         var paperLayer = new CanvasLayer { Name = "PaperLayer", Layer = -1 };
@@ -34,6 +39,47 @@ public partial class StartMenu : Control
         _selected = ResolveInitialRoot();
         BuildMenu();
         QueueRedraw();
+    }
+
+    private void InitAppearanceSelection()
+    {
+        AppearanceState look = RunState.SelectedAppearance ?? new AppearanceState();
+        _genderIndex = Mathf.Max(0, _config.Appearance.Genders.IndexOf(look.Gender));
+        _hairIndex = Mathf.Max(0, _config.Appearance.Hairs.IndexOf(look.Hair));
+        _colorIndex = IndexOfColor(look.ColorId);
+        _styleIndex = IndexOfStyle(look.StyleId);
+        SyncAppearance();
+    }
+
+    private int IndexOfColor(string id)
+    {
+        for (int i = 0; i < _config.Appearance.Colors.Count; i++)
+        {
+            if (_config.Appearance.Colors[i].Id == id) return i;
+        }
+        return 0;
+    }
+
+    private int IndexOfStyle(string id)
+    {
+        for (int i = 0; i < _config.Appearance.Styles.Count; i++)
+        {
+            if (_config.Appearance.Styles[i].Id == id) return i;
+        }
+        return 0;
+    }
+
+    private void SyncAppearance()
+    {
+        AppearanceState look = RunState.SelectedAppearance ??= new AppearanceState();
+        if (_config.Appearance.Genders.Count > 0)
+            look.Gender = _config.Appearance.Genders[_genderIndex];
+        if (_config.Appearance.Hairs.Count > 0)
+            look.Hair = _config.Appearance.Hairs[_hairIndex];
+        if (_config.Appearance.Colors.Count > 0)
+            look.ColorId = _config.Appearance.Colors[_colorIndex].Id;
+        if (_config.Appearance.Styles.Count > 0)
+            look.StyleId = _config.Appearance.Styles[_styleIndex].Id;
     }
 
     private SpiritRootConfig? ResolveInitialRoot()
@@ -52,18 +98,18 @@ public partial class StartMenu : Control
     {
         var center = new CenterContainer();
         center.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        center.OffsetTop = 218f;
+        center.OffsetTop = 186f;
         AddChild(center);
 
         var column = new VBoxContainer();
-        column.AddThemeConstantOverride("separation", 12);
+        column.AddThemeConstantOverride("separation", 8);
         center.AddChild(column);
 
         column.AddChild(MakeLabel("选 择 灵 根", 17, new Color(Palette.Ink, 0.55f)));
 
         var row = new HBoxContainer();
         row.Alignment = BoxContainer.AlignmentMode.Center;
-        row.AddThemeConstantOverride("separation", 12);
+        row.AddThemeConstantOverride("separation", 10);
         column.AddChild(row);
 
         foreach (SpiritRootConfig root in _config.SpiritRoots)
@@ -72,24 +118,142 @@ public partial class StartMenu : Control
         }
 
         _description = MakeLabel("", 14, new Color(Palette.Ink, 0.6f));
-        _description.CustomMinimumSize = new Vector2(760f, 44f);
+        _description.CustomMinimumSize = new Vector2(760f, 36f);
         _description.VerticalAlignment = VerticalAlignment.Center;
         _description.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         column.AddChild(_description);
 
-        column.AddChild(MakeLabel("五行灵根 · 异灵根（雷 / 风 / 暗）· 皆可参悟", 12,
-            new Color(Palette.Ink, 0.3f)));
+        column.AddChild(MakeLabel("塑 形 与 服 饰", 15, new Color(Palette.Ink, 0.5f)));
 
-        Button start = MakeMenuButton("踏 入 仙 途");
+        var grid = new GridContainer { Columns = 2 };
+        grid.AddThemeConstantOverride("h_separation", 18);
+        grid.AddThemeConstantOverride("v_separation", 6);
+        column.AddChild(grid);
+
+        grid.AddChild(MakePicker("性别", () => CurrentGender(), delta =>
+        {
+            _genderIndex = Wrap(_genderIndex + delta, _config.Appearance.Genders.Count);
+            SyncAppearance();
+        }));
+        grid.AddChild(MakePicker("发型", () => CurrentHair(), delta =>
+        {
+            _hairIndex = Wrap(_hairIndex + delta, _config.Appearance.Hairs.Count);
+            SyncAppearance();
+        }));
+        grid.AddChild(MakePicker("服饰颜色", () => CurrentColor(), delta =>
+        {
+            _colorIndex = Wrap(_colorIndex + delta, _config.Appearance.Colors.Count);
+            SyncAppearance();
+        }));
+        grid.AddChild(MakePicker("服饰风格", () => CurrentStyle(), delta =>
+        {
+            _styleIndex = Wrap(_styleIndex + delta, _config.Appearance.Styles.Count);
+            SyncAppearance();
+        }));
+
+        column.AddChild(MakeLabel("服饰风格会影响移速、灵力上限与回复；装备会覆盖对应部位",
+            11, new Color(Palette.Ink, 0.32f)));
+
+        if (SaveService.HasSave)
+        {
+            Button continueButton = MakeMenuButton("继 续 修 行");
+            continueButton.Pressed += ContinueGame;
+            column.AddChild(continueButton);
+        }
+
+        var buttons = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
+        buttons.AddThemeConstantOverride("separation", 16);
+        column.AddChild(buttons);
+
+        Button start = MakeMenuButton(SaveService.HasSave ? "新 开 一 世" : "踏 入 仙 途");
         start.Pressed += StartGame;
-        column.AddChild(start);
+        buttons.AddChild(start);
 
         Button quit = MakeMenuButton("退 出 游 戏");
         quit.Pressed += () => GetTree().Quit();
-        column.AddChild(quit);
+        buttons.AddChild(quit);
 
         UpdateDescription();
         start.GrabFocus();
+    }
+
+    private string CurrentGender() => _config.Appearance.Genders.Count > 0
+        ? _config.Appearance.Genders[_genderIndex]
+        : "男";
+
+    private string CurrentHair() => _config.Appearance.Hairs.Count > 0
+        ? _config.Appearance.Hairs[_hairIndex]
+        : "长散发";
+
+    private string CurrentColor() => _config.Appearance.Colors.Count > 0
+        ? _config.Appearance.Colors[_colorIndex].Name
+        : "玄墨";
+
+    private string CurrentStyle() => _config.Appearance.Styles.Count > 0
+        ? _config.Appearance.Styles[_styleIndex].Name
+        : "宽松长袍";
+
+    private static int Wrap(int value, int count) => count <= 0 ? 0 : (value % count + count) % count;
+
+    private HBoxContainer MakePicker(string title, System.Func<string> value, System.Action<int> cycle)
+    {
+        var row = new HBoxContainer();
+        row.AddThemeConstantOverride("separation", 6);
+        row.CustomMinimumSize = new Vector2(430f, 32f);
+
+        Label label = MakeLabel(title, 13, new Color(Palette.Ink, 0.62f));
+        label.CustomMinimumSize = new Vector2(76f, 30f);
+        label.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+        label.HorizontalAlignment = HorizontalAlignment.Left;
+        row.AddChild(label);
+
+        Button prev = MakeSmallButton("‹");
+        row.AddChild(prev);
+
+        Button current = MakeSmallButton(value());
+        current.CustomMinimumSize = new Vector2(170f, 30f);
+        row.AddChild(current);
+
+        Button next = MakeSmallButton("›");
+        row.AddChild(next);
+
+        prev.Pressed += () =>
+        {
+            cycle(-1);
+            current.Text = value();
+        };
+        next.Pressed += () =>
+        {
+            cycle(1);
+            current.Text = value();
+        };
+        current.Pressed += () =>
+        {
+            cycle(1);
+            current.Text = value();
+        };
+
+        return row;
+    }
+
+    private Button MakeSmallButton(string text)
+    {
+        var button = new Button
+        {
+            Text = text,
+            CustomMinimumSize = new Vector2(34f, 30f),
+        };
+        button.AddThemeFontOverride("font", _font);
+        button.AddThemeFontSizeOverride("font_size", 14);
+        button.AddThemeColorOverride("font_color", new Color(Palette.Ink, 0.85f));
+        button.AddThemeColorOverride("font_hover_color", Palette.Cinnabar);
+        button.AddThemeColorOverride("font_pressed_color", Palette.PaperLight);
+        button.AddThemeStyleboxOverride("normal", MakeButtonStyle(false));
+        button.AddThemeStyleboxOverride("hover", MakeButtonStyle(true));
+        button.AddThemeStyleboxOverride("focus", MakeButtonStyle(true));
+        button.AddThemeStyleboxOverride("pressed", MakePressedStyle());
+        button.AddThemeStyleboxOverride("hover_pressed", MakePressedStyle());
+        return button;
     }
 
     private Button MakeRootCard(SpiritRootConfig root)
@@ -139,6 +303,14 @@ public partial class StartMenu : Control
     private void StartGame()
     {
         if (_selected != null) RunState.SelectedSpiritRootId = _selected.Id;
+        SyncAppearance();
+        RunState.ContinueRequested = false;
+        GetTree().ChangeSceneToFile(GameScenePath);
+    }
+
+    private void ContinueGame()
+    {
+        RunState.ContinueRequested = true;
         GetTree().ChangeSceneToFile(GameScenePath);
     }
 

@@ -12,11 +12,12 @@ public partial class Main : Node2D
     public GameConfig Config = null!;
     public Player Player = null!;
     public Hud Hud = null!;
+    public CultivationState Progress = null!;
     public Node2D ProjectileLayer = null!;
     public Node2D FxLayer = null!;
     public readonly List<Enemy> Enemies = new();
     public readonly List<WeaponPickup> Pickups = new();
-    public readonly List<SpiritOrb> SpiritOrbs = new();
+    public readonly List<SpiritOrb> Orbs = new();
     public int Kills;
 
     private Camera2D _camera = null!;
@@ -28,6 +29,7 @@ public partial class Main : Node2D
     private float _shakePower;
     private float _deathTimer = -1f;
     private float _orbTimer = 2.5f;
+    private float _savedSpirit = -1f;
 
     public bool IsPlayerAlive => Player != null && Player.Health > 0;
 
@@ -35,6 +37,7 @@ public partial class Main : Node2D
     {
         _rng.Randomize();
         Config = GameConfig.Load();
+        Progress = ResolveProgress();
 
         var paper = InkPaper.Create(MapSize);
         paper.ZIndex = -100;
@@ -59,11 +62,22 @@ public partial class Main : Node2D
             Config = Config,
             Game = this,
             Root = root,
-            Stats = PlayerStats.Build(Config, root),
+            Progress = Progress,
+            Stats = PlayerStats.Build(Config, root, Progress),
             ZIndex = 10,
         };
         Player.GlobalPosition = MapSize / 2f;
         _entityLayer.AddChild(Player);
+
+        if (_savedSpirit >= 0f)
+        {
+            Player.Spirit = Mathf.Clamp(_savedSpirit, 0f, Player.Stats.MaxSpirit);
+        }
+        if (!string.IsNullOrEmpty(Progress.WeaponId))
+        {
+            WeaponConfig? savedWeapon = Config.WeaponById(Progress.WeaponId);
+            if (savedWeapon != null) Player.EquipWeapon(savedWeapon);
+        }
 
         _camera = new Camera2D
         {
@@ -96,8 +110,10 @@ public partial class Main : Node2D
 
         SpawnStartingPickups();
 
-        for (int i = 0; i < 3; i++) SpawnSpiritOrb();
         for (int i = 0; i < 8; i++) SpawnEnemy();
+        _orbTimer = _rng.RandfRange(Config.Cultivation.OrbSpawnMin, Config.Cultivation.OrbSpawnMax);
+        SpawnSpiritOrb();
+        SpawnSpiritOrb();
 
         Input.MouseMode = Input.MouseModeEnum.Hidden;
     }
@@ -105,14 +121,6 @@ public partial class Main : Node2D
     public override void _Process(double delta)
     {
         float dt = (float)delta;
-
-        // 灵力球定时随机刷新，数量达到上限后暂停生成。
-        _orbTimer -= dt;
-        if (_orbTimer <= 0f)
-        {
-            _orbTimer = Config.OrbSpawnInterval * _rng.RandfRange(0.85f, 1.2f);
-            if (SpiritOrbs.Count < Config.OrbMaxCount) SpawnSpiritOrb();
-        }
 
         for (int i = _respawnTimers.Count - 1; i >= 0; i--)
         {
@@ -124,11 +132,22 @@ public partial class Main : Node2D
             }
         }
 
+        if (Player != null && Player.Alive && Config.Cultivation.OrbMax > 0)
+        {
+            _orbTimer -= dt;
+            if (_orbTimer <= 0f)
+            {
+                _orbTimer = _rng.RandfRange(Config.Cultivation.OrbSpawnMin, Config.Cultivation.OrbSpawnMax);
+                if (Orbs.Count < Config.Cultivation.OrbMax) SpawnSpiritOrb();
+            }
+        }
+
         if (_deathTimer > 0f)
         {
             _deathTimer -= dt;
             if (_deathTimer <= 0f)
             {
+                Player.ApplyDeathReset();
                 Player.ResetForRespawn(MapSize / 2f);
                 _camera.ResetSmoothing();
             }
@@ -159,11 +178,51 @@ public partial class Main : Node2D
             Game = this,
             ZIndex = 5,
         };
+        enemy.Setup(this, ChooseEnemyStage());
         enemy.Position = position;
         _entityLayer.AddChild(enemy);
         Enemies.Add(enemy);
 
         InkBurst.Spawn(FxLayer, position, Palette.Ink, 8, 0.9f);
+    }
+
+    /// <summary>怪物境界跟随玩家：同阶 70%，低一阶 15%，高一阶 15%，不跨大境界。</summary>
+    private StageConfig ChooseEnemyStage()
+    {
+        StageConfig current = Progress.Stage(Config);
+        int start = Config.Cultivation.RealmStart(current.RealmId);
+        int end = Config.Cultivation.RealmEnd(current.RealmId);
+        int index = Progress.StageIndex;
+
+        float roll = _rng.Randf();
+        if (roll < 0.15f) index--;
+        else if (roll < 0.30f) index++;
+
+        index = Mathf.Clamp(index, start, end);
+        return Config.Cultivation.StageAt(index) ?? current;
+    }
+
+    private void SpawnSpiritOrb()
+    {
+        if (Player == null || Config.Cultivation.OrbMax <= 0) return;
+
+        Vector2 position = RandomPointAwayFromPlayer(180f);
+        float cap = Mathf.Max(1f, Player.Stats.MaxSpirit);
+        float baseValue = cap * Config.Cultivation.OrbSpiritPct;
+        float value = baseValue * _rng.RandfRange(0.8f, 1.2f);
+        float ratio = value / Mathf.Max(0.01f, baseValue);
+        float lifetime = Config.Cultivation.OrbLifetime * Mathf.Clamp(ratio, 0.6f, 1.6f);
+
+        var orb = new SpiritOrb { Name = "SpiritOrb" };
+        orb.Setup(this, value, lifetime, Player.ElementTint);
+        orb.Position = position;
+        _entityLayer.AddChild(orb);
+        Orbs.Add(orb);
+    }
+
+    public void OnOrbRemoved(SpiritOrb orb)
+    {
+        Orbs.Remove(orb);
     }
 
     private void SpawnStartingPickups()
@@ -221,36 +280,33 @@ public partial class Main : Node2D
         Pickups.Remove(pickup);
     }
 
-    /// <summary>在远离玩家的随机位置生成一颗灵力球。</summary>
-    public void SpawnSpiritOrb()
+    private CultivationState ResolveProgress()
     {
-        float value = _rng.RandfRange(Config.OrbValueMin, Config.OrbValueMax);
-        float lifetime = Mathf.Clamp(value * Config.OrbLifetimePerPoint,
-            Config.OrbMinLifetime, Config.OrbMaxLifetime);
-
-        var orb = new SpiritOrb
+        if (RunState.ContinueRequested && SaveService.TryLoad(Config, out CultivationState loaded, out float spirit))
         {
-            Name = "SpiritOrb",
-            Game = this,
-            Player = Player,
-            Value = value,
-            Lifetime = lifetime,
+            RunState.ContinueRequested = false;
+            _savedSpirit = spirit;
+            return loaded;
+        }
+
+        RunState.ContinueRequested = false;
+        float talent = (float)GD.RandRange(Config.Cultivation.TalentMin, Config.Cultivation.TalentMax);
+        return new CultivationState
+        {
+            StageIndex = 0,
+            Exp = 0f,
+            Talent = talent,
+            SpiritRootId = RunState.SelectedSpiritRootId,
+            Appearance = RunState.SelectedAppearance.Clone(),
         };
-        orb.Position = RandomPointAwayFromPlayer(Config.OrbSpawnMinDistance);
-        _entityLayer.AddChild(orb);
-        SpiritOrbs.Add(orb);
-
-        InkBurst.Spawn(FxLayer, orb.Position, new Color(Palette.Jade, 0.8f), 6, 0.6f);
-    }
-
-    public void OnSpiritOrbRemoved(SpiritOrb orb)
-    {
-        SpiritOrbs.Remove(orb);
     }
 
     private SpiritRootConfig ResolveSpiritRoot()
     {
-        SpiritRootConfig? chosen = Config.SpiritRootById(RunState.SelectedSpiritRootId);
+        string rootId = string.IsNullOrEmpty(Progress.SpiritRootId)
+            ? RunState.SelectedSpiritRootId
+            : Progress.SpiritRootId;
+        SpiritRootConfig? chosen = Config.SpiritRootById(rootId);
         if (chosen is { Implemented: true }) return chosen;
 
         foreach (SpiritRootConfig root in Config.SpiritRoots)
@@ -278,7 +334,20 @@ public partial class Main : Node2D
         Enemies.Remove(enemy);
         Kills++;
         _respawnTimers.Add(3.5f);
-        Player?.OnEnemyKilled();
+
+        if (Player != null && Player.Alive)
+        {
+            float reward = Player.Stats.MaxSpirit * Config.Cultivation.KillSpiritPct
+                           * _rng.RandfRange(0.8f, 1.2f);
+            Player.GainSpirit(reward);
+            Player.OnEnemyKilled();
+            Player.TryDropEquipment();
+        }
+    }
+
+    public override void _ExitTree()
+    {
+        if (Player != null && IsInstanceValid(Player)) Player.SaveProgress();
     }
 
     public void OnPlayerDied()

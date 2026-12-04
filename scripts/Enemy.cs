@@ -6,9 +6,15 @@ namespace InkArcher;
 public partial class Enemy : CharacterBody2D
 {
     public Main Game = null!;
+    public StageConfig Stage = new();
     public float MaxHealth = 100f;
     public float Health = 100f;
     public float Speed = 112f;
+
+    private static readonly Font NameFont = new SystemFont
+    {
+        FontNames = new[] { "Microsoft YaHei UI", "Microsoft YaHei", "SimHei", "Noto Sans CJK SC" },
+    };
 
     private readonly RandomNumberGenerator _rng = new();
     private float _time;
@@ -32,6 +38,12 @@ public partial class Enemy : CharacterBody2D
     private Color _dotTint = Palette.Jade;
     private bool _dead;
 
+    public void Setup(Main game, StageConfig stage)
+    {
+        Game = game;
+        Stage = stage;
+    }
+
     public override void _Ready()
     {
         CollisionLayer = 1u << 1;
@@ -43,6 +55,11 @@ public partial class Enemy : CharacterBody2D
         });
 
         _rng.Randomize();
+        float scale = Mathf.Max(0.05f, Stage.Scale);
+        MaxHealth = 100f * scale * _rng.RandfRange(0.9f, 1.1f);
+        Health = MaxHealth;
+        Speed = 112f * Mathf.Max(0.1f, Stage.MoveScale);
+
         _time = _rng.RandfRange(0f, 10f);
         _spawnGrace = 0.8f;
         _contactTimer = 0f;
@@ -128,7 +145,7 @@ public partial class Enemy : CharacterBody2D
         if (Game.IsPlayerAlive && distance < 34f && _contactTimer <= 0f && _spawnGrace <= 0f && !stunned)
         {
             _contactTimer = 0.9f;
-            Game.Player.TakeDamage(12f, directionToPlayer);
+            Game.Player.TakeDamage(10f * Mathf.Max(0.05f, Stage.Scale), directionToPlayer);
         }
 
         QueueRedraw();
@@ -148,7 +165,7 @@ public partial class Enemy : CharacterBody2D
         Health -= damage;
         _hitFlash = 1f;
 
-        SpiritRootConfig? root = Game.Player?.Root;
+        SpiritRootConfig? root = Game.Player?.RootAwakened == true ? Game.Player.Root : null;
 
         // 击退：默认按暴击区分，武器配置了 knockback 时取更强值并随蓄力提升。
         float push = crit ? 300f : 240f;
@@ -346,6 +363,11 @@ public partial class Enemy : CharacterBody2D
 
         DrawSetTransform(Vector2.Zero, 0f, Vector2.One);
 
+        // 境界名与数字等级，便于判断越级风险。
+        string stageLabel = $"{Stage.Realm} · {Stage.Stage}  Lv.{Stage.Level}";
+        DrawString(NameFont, new Vector2(-70f, -50f), stageLabel, HorizontalAlignment.Center,
+            140f, 11, new Color(0.16f, 0.17f, 0.16f, 0.62f));
+
         if (Health < MaxHealth)
         {
             float ratio = Mathf.Clamp(Health / MaxHealth, 0f, 1f);
@@ -415,7 +437,7 @@ public partial class Enemy : CharacterBody2D
     /// <summary>雷灵根：麻痹值越高，身周电弧越密集。</summary>
     private void DrawParalysisMark()
     {
-        SpiritRootConfig? root = Game.Player?.Root;
+        SpiritRootConfig? root = Game.Player?.RootAwakened == true ? Game.Player.Root : null;
         if (root == null || root.ParalysisPerHit <= 0f) return;
 
         float ratio = Mathf.Clamp(_paralysis / Mathf.Max(1f, root.ParalysisThreshold), 0f, 1f);
