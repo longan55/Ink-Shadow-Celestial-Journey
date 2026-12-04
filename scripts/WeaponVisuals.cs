@@ -2,7 +2,7 @@ using Godot;
 
 namespace InkArcher;
 
-/// <summary>三种武器的程序化水墨造型，供弹体、人物手持与 HUD 图标复用。</summary>
+/// <summary>五种兵器的程序化水墨造型，供拾取物、人物手持与 HUD 图标复用。</summary>
 public static class WeaponVisuals
 {
     /// <summary>在指定位置以指定朝向绘制武器（本地坐标朝 +X）。</summary>
@@ -13,6 +13,9 @@ public static class WeaponVisuals
         canvas.DrawSetTransform(origin, rotation, new Vector2(scale, scale));
         switch (id)
         {
+            case "bow":
+                DrawBow(canvas, tint, glow);
+                break;
             case "sword":
                 DrawSword(canvas, tint, glow);
                 break;
@@ -26,10 +29,61 @@ public static class WeaponVisuals
                 DrawStaff(canvas, tint, glow);
                 break;
             default:
-                DrawArrow(canvas, tint, glow);
+                DrawBow(canvas, tint, glow);
                 break;
         }
         canvas.DrawSetTransform(Vector2.Zero, 0f, Vector2.One);
+    }
+
+    /// <summary>飞行中的箭矢：供箭类虚影弹体使用。</summary>
+    public static void DrawArrowProjectile(CanvasItem canvas, Color tint, float glow)
+    {
+        DrawArrow(canvas, tint, glow);
+    }
+
+    /// <summary>弓：手持时保持弓形，弦随蓄力向后拉。</summary>
+    private static void DrawBow(CanvasItem canvas, Color tint, float glow)
+    {
+        float pull = -6f - 10f * Mathf.Clamp(glow, 0f, 1f);
+
+        if (glow > 0.01f)
+        {
+            canvas.DrawArc(new Vector2(5f, 0f), 33f, -1.12f, 1.12f, 24,
+                new Color(tint, 0.12f + 0.16f * glow), 9f, true);
+        }
+
+        // 上下弓臂
+        Vector2[] upper = { new(0f, -2f), new(7f, -12f), new(11f, -22f), new(9f, -28f) };
+        Vector2[] lower = { new(0f, 2f), new(7f, 12f), new(11f, 22f), new(9f, 28f) };
+        canvas.DrawPolyline(upper, new Color("#6F5A3C"), 3.6f, true);
+        canvas.DrawPolyline(lower, new Color("#6F5A3C"), 3.6f, true);
+        canvas.DrawPolyline(upper, new Color(tint, 0.85f), 1.8f, true);
+        canvas.DrawPolyline(lower, new Color(tint, 0.85f), 1.8f, true);
+
+        // 弓梢包铜
+        canvas.DrawCircle(new Vector2(9f, -28f), 2.2f, tint);
+        canvas.DrawCircle(new Vector2(9f, 28f), 2.2f, tint);
+
+        // 弓弦
+        Color stringColor = new Color(Palette.Ink, 0.8f);
+        canvas.DrawLine(new Vector2(9f, -28f), new Vector2(pull, 0f), stringColor, 1.2f, true);
+        canvas.DrawLine(new Vector2(pull, 0f), new Vector2(9f, 28f), stringColor, 1.2f, true);
+
+        // 握把
+        canvas.DrawLine(new Vector2(-1f, -6f), new Vector2(-1f, 6f), Palette.Wood, 3.6f, true);
+        canvas.DrawCircle(new Vector2(0f, 0f), 2.2f, tint);
+        canvas.DrawLine(new Vector2(-14f, 0f), new Vector2(-4f, 0f),
+            new Color(Palette.Cinnabar, 0.85f), 1.6f, true);
+
+        // 蓄力时搭上的箭
+        if (glow > 0.45f)
+        {
+            canvas.DrawLine(new Vector2(pull, 0f), new Vector2(24f, 0f), Palette.Ink, 2.2f, true);
+            canvas.DrawColoredPolygon(new[]
+            {
+                new Vector2(23f, -4f), new Vector2(33f, 0f), new Vector2(23f, 4f),
+            }, new Color(tint, 0.95f));
+        }
     }
 
     private static void DrawArrow(CanvasItem canvas, Color tint, float glow)

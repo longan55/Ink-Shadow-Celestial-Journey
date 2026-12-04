@@ -18,6 +18,7 @@ public partial class Hud : Control
     private StyleBoxFlat _barTrack = null!;
     private StyleBoxFlat _barHp = null!;
     private StyleBoxFlat _barSpirit = null!;
+    private StyleBoxFlat _barStamina = null!;
     private StyleBoxFlat _barCharge = null!;
     private float _time;
 
@@ -64,6 +65,9 @@ public partial class Hud : Control
         _barSpirit = new StyleBoxFlat { BgColor = new Color(Palette.Jade, 0.9f) };
         _barSpirit.SetCornerRadiusAll(4);
 
+        _barStamina = new StyleBoxFlat { BgColor = new Color(Palette.MovingCharge, 0.88f) };
+        _barStamina.SetCornerRadiusAll(4);
+
         _barCharge = new StyleBoxFlat { BgColor = Palette.Cinnabar };
         _barCharge.SetCornerRadiusAll(4);
     }
@@ -74,6 +78,7 @@ public partial class Hud : Control
 
         DrawHp();
         DrawSpirit();
+        DrawStamina();
         DrawStats();
         DrawKills();
         DrawHeader();
@@ -107,7 +112,7 @@ public partial class Hud : Control
         float y = 80f;
         Color rootColor = Player.Root?.Color ?? Palette.Ink;
 
-        Text("灵力护体", new Vector2(x, y), 14, new Color(Palette.Ink, 0.78f));
+        Text("灵力", new Vector2(x, y), 14, new Color(Palette.Ink, 0.78f));
 
         var track = new Rect2(x, y + 11f, 250f, 9f);
         DrawStyleBox(_barTrack, track);
@@ -123,21 +128,50 @@ public partial class Hud : Control
             new Color(Palette.Ink, 0.58f));
     }
 
+    private void DrawStamina()
+    {
+        float x = 28f;
+        float y = 116f;
+        bool exhausted = Player.Stamina <= 0.5f;
+
+        Text("体力", new Vector2(x, y), 14,
+            new Color(exhausted ? Palette.Cinnabar : Palette.Ink, 0.78f));
+
+        var track = new Rect2(x, y + 11f, 250f, 9f);
+        DrawStyleBox(_barTrack, track);
+
+        float ratio = Mathf.Clamp(Player.Stamina / Mathf.Max(1f, Player.MaxStamina), 0f, 1f);
+        if (ratio > 0f)
+        {
+            _barStamina.BgColor = new Color(Palette.MovingCharge, 0.88f);
+            DrawStyleBox(_barStamina, new Rect2(track.Position,
+                new Vector2(Mathf.Max(3f, 250f * ratio), 9f)));
+        }
+
+        string value = $"{Player.Stamina:0} / {Player.MaxStamina:0}";
+        Text(value, new Vector2(x + 260f, y + 20f), 12, new Color(Palette.Ink, 0.58f));
+        if (exhausted)
+        {
+            float pulse = 0.5f + 0.5f * Mathf.Sin(_time * 8f);
+            Text("力竭", new Vector2(x + 260f, y), 12, new Color(Palette.Cinnabar, pulse));
+        }
+    }
+
     private void DrawStats()
     {
         PlayerStats stats = Player.Stats;
         Color rootColor = Player.Root?.Color ?? Palette.Ink;
         string rootName = Player.Root?.Name ?? "无灵根";
 
-        Text($"灵根 · {rootName}", new Vector2(28f, 122f), 14, rootColor);
+        Text($"灵根 · {rootName}", new Vector2(28f, 154f), 14, rootColor);
 
         string line1 = $"移速 {stats.MoveSpeedPoints:0}    攻速 {stats.AttackSpeed:0.00}    " +
                        $"暴击 {stats.CritRate * 100f:0}%    暴伤 {1f + stats.CritEffect:0.0}x";
-        Text(line1, new Vector2(28f, 142f), 12, new Color(Palette.Ink, 0.52f));
+        Text(line1, new Vector2(28f, 174f), 12, new Color(Palette.Ink, 0.52f));
 
         string line2 = $"伤害 +{(Player.DamageMultiplier - 1f) * 100f:0}%    " +
-                       $"减伤 {stats.DamageReduction * 100f:0}%    灵力回复 {stats.SpiritRegen:0.0}/s";
-        Text(line2, new Vector2(28f, 160f), 12, new Color(Palette.Ink, 0.38f));
+                       $"减伤 {stats.DamageReduction * 100f:0}%    灵力回复 {stats.SpiritRegen:0.0}/s（静止）";
+        Text(line2, new Vector2(28f, 192f), 12, new Color(Palette.Ink, 0.38f));
 
         SpiritRootConfig? darkRoot = Player.Root;
         if (darkRoot?.Id == "dark")
@@ -146,7 +180,7 @@ public partial class Hud : Control
                 ? $"噬魂 x{Player.SoulStacks}   伤害 +{Player.SoulDamageBonus * 100f:0}% · " +
                   $"移速 +{Player.SoulMoveBonus * 100f:0}%   余 {Player.SoulTimeLeft:0.0}s"
                 : "噬魂 未积 · 击杀敌人可吸取精魄";
-            Text(soul, new Vector2(28f, 180f), 12,
+            Text(soul, new Vector2(28f, 212f), 12,
                 new Color(darkRoot.Color, Player.SoulStacks > 0 ? 0.9f : 0.55f));
         }
     }
@@ -165,7 +199,7 @@ public partial class Hud : Control
 
     private void DrawWeaponCard()
     {
-        const float width = 300f;
+        const float width = 360f;
         const float height = 88f;
         float x = (Size.X - width) * 0.5f;
         float y = Size.Y - 108f;
@@ -179,9 +213,13 @@ public partial class Hud : Control
             WeaponVisuals.DrawWeapon(this, rect.Position + new Vector2(46f, height * 0.5f - 2f),
                 -0.5f, 0.9f, weapon.Id, weapon.Tint, 0f);
             Text(weapon.Name, new Vector2(x + 88f, y + 34f), 18, new Color(Palette.Ink, 0.9f));
-            Text(weapon.Description, new Vector2(x + 88f, y + 58f), 13, new Color(Palette.Ink, 0.55f));
+            Text(weapon.Description, new Vector2(x + 88f, y + 58f), 12, new Color(Palette.Ink, 0.55f));
             string tag = string.IsNullOrEmpty(weapon.EffectName) ? "兵器" : weapon.EffectName;
             Text(tag, new Vector2(x + width - 100f, y + 24f), 11, new Color(Palette.Cinnabar, 0.8f),
+                HorizontalAlignment.Right, 88f);
+            bool enoughSpirit = Player.Spirit >= weapon.SpiritCost;
+            Text($"耗灵 {weapon.SpiritCost:0}", new Vector2(x + width - 100f, y + 42f), 11,
+                new Color(enoughSpirit ? Palette.Jade : Palette.Cinnabar, 0.85f),
                 HorizontalAlignment.Right, 88f);
         }
         else
@@ -235,16 +273,17 @@ public partial class Hud : Control
     {
         string[] lines =
         {
-            "右键 · 移动",
-            "左键 · 攻击（长按蓄力）",
+            "右键 · 移动（耗体力）",
+            "左键 · 攻击 / 蓄力（耗体力 · 灵力）",
             "E · 拾取 / 更换兵器",
+            "灵力球 · 靠近自动采集",
         };
 
-        float y = Size.Y - 100f;
+        float y = Size.Y - 118f;
         foreach (string line in lines)
         {
             Text(line, new Vector2(28f, y), 13, new Color(Palette.Ink, 0.45f));
-            y += 20f;
+            y += 19f;
         }
     }
 

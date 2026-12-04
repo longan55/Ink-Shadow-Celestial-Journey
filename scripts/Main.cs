@@ -16,6 +16,7 @@ public partial class Main : Node2D
     public Node2D FxLayer = null!;
     public readonly List<Enemy> Enemies = new();
     public readonly List<WeaponPickup> Pickups = new();
+    public readonly List<SpiritOrb> SpiritOrbs = new();
     public int Kills;
 
     private Camera2D _camera = null!;
@@ -26,6 +27,7 @@ public partial class Main : Node2D
     private float _shakeTime;
     private float _shakePower;
     private float _deathTimer = -1f;
+    private float _orbTimer = 2.5f;
 
     public bool IsPlayerAlive => Player != null && Player.Health > 0;
 
@@ -94,6 +96,7 @@ public partial class Main : Node2D
 
         SpawnStartingPickups();
 
+        for (int i = 0; i < 3; i++) SpawnSpiritOrb();
         for (int i = 0; i < 8; i++) SpawnEnemy();
 
         Input.MouseMode = Input.MouseModeEnum.Hidden;
@@ -102,6 +105,14 @@ public partial class Main : Node2D
     public override void _Process(double delta)
     {
         float dt = (float)delta;
+
+        // 灵力球定时随机刷新，数量达到上限后暂停生成。
+        _orbTimer -= dt;
+        if (_orbTimer <= 0f)
+        {
+            _orbTimer = Config.OrbSpawnInterval * _rng.RandfRange(0.85f, 1.2f);
+            if (SpiritOrbs.Count < Config.OrbMaxCount) SpawnSpiritOrb();
+        }
 
         for (int i = _respawnTimers.Count - 1; i >= 0; i--)
         {
@@ -208,6 +219,33 @@ public partial class Main : Node2D
     public void OnPickupRemoved(WeaponPickup pickup)
     {
         Pickups.Remove(pickup);
+    }
+
+    /// <summary>在远离玩家的随机位置生成一颗灵力球。</summary>
+    public void SpawnSpiritOrb()
+    {
+        float value = _rng.RandfRange(Config.OrbValueMin, Config.OrbValueMax);
+        float lifetime = Mathf.Clamp(value * Config.OrbLifetimePerPoint,
+            Config.OrbMinLifetime, Config.OrbMaxLifetime);
+
+        var orb = new SpiritOrb
+        {
+            Name = "SpiritOrb",
+            Game = this,
+            Player = Player,
+            Value = value,
+            Lifetime = lifetime,
+        };
+        orb.Position = RandomPointAwayFromPlayer(Config.OrbSpawnMinDistance);
+        _entityLayer.AddChild(orb);
+        SpiritOrbs.Add(orb);
+
+        InkBurst.Spawn(FxLayer, orb.Position, new Color(Palette.Jade, 0.8f), 6, 0.6f);
+    }
+
+    public void OnSpiritOrbRemoved(SpiritOrb orb)
+    {
+        SpiritOrbs.Remove(orb);
     }
 
     private SpiritRootConfig ResolveSpiritRoot()

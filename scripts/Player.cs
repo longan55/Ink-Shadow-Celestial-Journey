@@ -12,6 +12,8 @@ public partial class Player : CharacterBody2D
     public int MaxHealth = 100;
     public int Health = 100;
     public float Spirit = 100f;
+    public float MaxStamina = 100f;
+    public float Stamina = 100f;
     public WeaponConfig? Weapon { get; private set; }
     public Vector2 AimDirection = Vector2.Right;
 
@@ -24,6 +26,7 @@ public partial class Player : CharacterBody2D
     private float _chargeTime;
     private bool _movedWhileCharging;
     private float _invulnerable;
+    private float _noSpiritNotice;
     private Vector2 _knockback;
     private float _shotKick;
     private float _sway;
@@ -66,6 +69,8 @@ public partial class Player : CharacterBody2D
         MaxHealth = Stats.MaxHealth;
         Health = MaxHealth;
         Spirit = Stats.MaxSpirit;
+        MaxStamina = Stats.MaxStamina;
+        Stamina = MaxStamina;
         _moveTarget = GlobalPosition;
 
         CollisionLayer = 1u << 0;
@@ -83,6 +88,7 @@ public partial class Player : CharacterBody2D
         float dt = (float)delta;
         _cooldown = Mathf.Max(0f, _cooldown - dt);
         _invulnerable = Mathf.Max(0f, _invulnerable - dt);
+        _noSpiritNotice = Mathf.Max(0f, _noSpiritNotice - dt);
         _shotKick = Mathf.Max(0f, _shotKick - dt * 7f);
         _knockback *= Mathf.Exp(-7f * dt);
 
@@ -109,18 +115,38 @@ public partial class Player : CharacterBody2D
             }
         }
 
-        Velocity = moveDirection * MoveSpeedPixels + _knockback;
+        bool wantsMove = moveDirection.LengthSquared() > 0.0001f;
+        // 体力耗尽时仍可缓慢挪动，但速度显著下降。
+        float speedScale = Stamina > 0f ? 1f : Stats.ExhaustedMoveMultiplier;
+        Velocity = moveDirection * MoveSpeedPixels * speedScale + _knockback;
         MoveAndSlide();
 
-        if (Alive && Stats.SpiritRegen > 0f)
+        // 移动消耗体力。
+        if (Alive && wantsMove && Stamina > 0f)
         {
-            Spirit = Mathf.Min(Stats.MaxSpirit, Spirit + Stats.SpiritRegen * dt);
+            Stamina = Mathf.Max(0f, Stamina - Stats.MovementStaminaCost * dt);
         }
 
+        // 蓄力持续消耗体力，体力耗尽会打断蓄力。
         if (_charging)
         {
             if (Velocity.Length() > 12f) _movedWhileCharging = true;
             _chargeTime = Mathf.Min(_chargeTime + dt, Config.ChargeMaxTime);
+            Stamina = Mathf.Max(0f, Stamina - Stats.ChargeStaminaCost * dt);
+            if (Stamina <= 0f)
+            {
+                CancelCharge();
+                FloatingText.Spawn(Game.FxLayer, GlobalPosition + new Vector2(0f, -52f),
+                    "力竭", Palette.MovingCharge, 15);
+            }
+        }
+
+        // 静止时缓慢恢复灵力与体力；蓄力与移动都不算静止。
+        bool stationary = Velocity.Length() < 12f && !_charging;
+        if (Alive && stationary)
+        {
+            Spirit = Mathf.Min(Stats.MaxSpirit, Spirit + Stats.SpiritRegen * dt);
+            Stamina = Mathf.Min(MaxStamina, Stamina + Stats.StaminaRegen * dt);
         }
 
         _sway += dt * (Velocity.Length() > 12f ? 2.2f : 0.9f);
@@ -156,6 +182,12 @@ public partial class Player : CharacterBody2D
     private void BeginCharge()
     {
         if (!Alive || _cooldown > 0f) return;
+        if (Stamina <= 1f)
+        {
+            FloatingText.Spawn(Game.FxLayer, GlobalPosition + new Vector2(0f, -52f),
+                "力竭", Palette.MovingCharge, 15);
+            return;
+        }
         _charging = true;
         _chargeTime = 0f;
         _movedWhileCharging = Velocity.Length() > 12f;
@@ -178,8 +210,29 @@ public partial class Player : CharacterBody2D
         bool crit = GD.Randf() < Stats.CritRate;
         if (crit) damage *= 1f + Stats.CritEffect;
 
+        // 附灵攻击消耗灵力；灵力不足时攻击失去灵力效果。
+        bool spiritCharged = true;
+        if (Weapon != null && Weapon.SpiritCost > 0f)
+        {
+            if (Spirit >= Weapon.SpiritCost)
+            {
+                Spirit -= Weapon.SpiritCost;
+            }
+            else
+            {
+                spiritCharged = false;
+                damage *= Stats.NoSpiritDamageMultiplier;
+                if (_noSpiritNotice <= 0f)
+                {
+                    _noSpiritNotice = 0.7f;
+                    FloatingText.Spawn(Game.FxLayer, GlobalPosition + new Vector2(0f, -58f),
+                        "灵力不足", new Color(Palette.Ink, 0.72f), 14);
+                }
+            }
+        }
+
         if (Weapon == null) FireUnarmed(damage, ratio, crit);
-        else Fire(Weapon, damage, ratio, crit);
+        else Fire(Weapon, damage, ratio, crit, spiritCharged);
 
         _chargeTime = 0f;
         _movedWhileCharging = false;
@@ -201,12 +254,26 @@ public partial class Player : CharacterBody2D
             5 + (int)(ratio * 6f), 0.55f + ratio * 0.5f);
     }
 
-    private void Fire(WeaponConfig weapon, float damage, float ratio, bool crit)
+    private void Fire(WeaponConfig weapon, float damage, float ratio, bool crit, bool spiritCharged)
     {
-        var projectile = new Projectile { Name = "Projectile" };
-        projectile.Setup(weapon, AimDirection, damage, ratio, ElementTint, crit, DamageMultiplier);
-        projectile.Position = GlobalPosition + AimDirection * 18f;
-        Game.ProjectileLayer.AddChild(projectile);
+        // 无灵力时虚影褪为墨色，仅保留兵器本身的物理攻击。
+        Color tint = spiritCharged ? ElementTint : new Color(Palette.Ink, 0.85f);
+
+        if (weapon.AttackStyle == "thrust")
+        {
+            // 棍：不飞行，原地向前伸长戳击。
+            var thrust = new StaffThrust { Name = "StaffThrust" };
+            thrust.Setup(weapon, AimDirection, damage, ratio, tint, crit, spiritCharged, DamageMultiplier);
+            thrust.Position = GlobalPosition + AimDirection * 16f;
+            Game.ProjectileLayer.AddChild(thrust);
+        }
+        else
+        {
+            var projectile = new Projectile { Name = "Projectile" };
+            projectile.Setup(weapon, AimDirection, damage, ratio, tint, crit, DamageMultiplier, spiritCharged);
+            projectile.Position = GlobalPosition + AimDirection * 18f;
+            Game.ProjectileLayer.AddChild(projectile);
+        }
 
         _cooldown = Config.AttackInterval / Stats.AttackSpeed;
         _shotKick = 1f;
@@ -216,7 +283,7 @@ public partial class Player : CharacterBody2D
         else if (weapon.Effect == "staff") shake += 0.7f;
         Game.Shake(shake);
         InkBurst.Spawn(Game.FxLayer, GlobalPosition + AimDirection * 20f,
-            weapon.Tint.Lerp(ElementTint, 0.55f),
+            weapon.Tint.Lerp(tint, 0.55f),
             4 + (int)(ratio * 7f), 0.55f + ratio * 0.7f);
     }
 
@@ -239,17 +306,8 @@ public partial class Player : CharacterBody2D
     {
         if (!Alive || _invulnerable > 0f) return;
 
-        // 先按土灵根减伤，再由灵力护体抵挡剩余伤害。
+        // 仅按土灵根减伤结算；灵力不再提供护体抵挡。
         float remaining = damage * (1f - Stats.DamageReduction);
-        float absorbed = 0f;
-        if (Spirit > 0f && Stats.SpiritAbsorbPerPoint > 0f)
-        {
-            float capacity = Spirit * Stats.SpiritAbsorbPerPoint;
-            absorbed = Mathf.Min(capacity, remaining);
-            Spirit = Mathf.Max(0f, Spirit - absorbed / Stats.SpiritAbsorbPerPoint);
-            remaining -= absorbed;
-        }
-
         int hpLoss = Mathf.RoundToInt(remaining);
         Health = Mathf.Max(0, Health - hpLoss);
         _invulnerable = 0.8f;
@@ -261,17 +319,24 @@ public partial class Player : CharacterBody2D
         {
             FloatingText.Spawn(Game.FxLayer, textPosition, hpLoss.ToString(), Palette.Cinnabar, 20);
         }
-        if (absorbed >= 0.5f)
-        {
-            FloatingText.Spawn(Game.FxLayer, textPosition + new Vector2(0f, -20f),
-                $"-{Mathf.RoundToInt(absorbed)} 灵", ElementTint, 15);
-            InkBurst.Spawn(Game.FxLayer, GlobalPosition, ElementTint, 6, 0.75f);
-        }
 
         InkBurst.Spawn(Game.FxLayer, GlobalPosition, new Color("#8C2F2A"), 9, 1f);
         Game.Shake(hpLoss > 0 ? 3.5f : 1.8f);
 
         if (Health <= 0) Game.OnPlayerDied();
+    }
+
+    /// <summary>采集灵力球：恢复灵力并给出反馈。</summary>
+    public void AddSpirit(float amount)
+    {
+        float before = Spirit;
+        Spirit = Mathf.Min(Stats.MaxSpirit, Spirit + amount);
+        float gained = Spirit - before;
+        if (gained <= 0.5f) return;
+
+        FloatingText.Spawn(Game.FxLayer, GlobalPosition + new Vector2(0f, -56f),
+            $"+{Mathf.RoundToInt(gained)} 灵", ElementTint, 16);
+        InkBurst.Spawn(Game.FxLayer, GlobalPosition, ElementTint, 6, 0.6f);
     }
 
     /// <summary>暗灵根·噬灵：把造成的伤害按比例转化为气血与灵力。</summary>
@@ -321,6 +386,7 @@ public partial class Player : CharacterBody2D
     {
         Health = MaxHealth;
         Spirit = Stats.MaxSpirit;
+        Stamina = MaxStamina;
         GlobalPosition = position;
         Velocity = Vector2.Zero;
         _knockback = Vector2.Zero;

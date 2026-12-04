@@ -13,6 +13,9 @@ public sealed class WeaponConfig
     public float ProjectileSpeed = 900f;
     public float Range = 760f;
     public float ProjectileScale = 1f;
+    public float SpiritCost = 6f;
+    /// <summary>攻击形态：qi 为飞行虚影，thrust 为原地伸长戳击。</summary>
+    public string AttackStyle = "qi";
     public Color Tint = Palette.Jade;
 
     // 武器特殊效果，全部来自 weapons.json 的 effect 节点。
@@ -51,16 +54,32 @@ public sealed class GameConfig
     public float MovementPixelsPerPoint = 2.6f;
     public float MaxHealth = 100f;
     public float MaxSpirit = 100f;
+    public float MaxStamina = 100f;
     public float AttackSpeed = 1f;
     public float CritRate;
     public float CritEffect = 1f;
-    public float SpiritRegen = 1f;
-    public float SpiritAbsorbPerPoint = 1f;
+    public float SpiritRegen = 2f;
+    public float StaminaRegen = 24f;
+    public float MovementStaminaCost = 8f;
+    public float ChargeStaminaCost = 22f;
+    public float ExhaustedMoveMultiplier = 0.55f;
 
     public float AttackInterval = 0.35f;
     public float ChargeMaxTime = 1f;
     public float ChargeStationaryMultiplier = 2f;
     public float ChargeMovingMultiplier = 1.6f;
+    public float NoSpiritDamageMultiplier = 0.65f;
+
+    // 灵力球：随机刷新，消散时间与所含灵力成正比。
+    public float OrbValueMin = 10f;
+    public float OrbValueMax = 22f;
+    public float OrbLifetimePerPoint = 0.35f;
+    public float OrbMinLifetime = 3f;
+    public float OrbMaxLifetime = 14f;
+    public float OrbSpawnInterval = 5f;
+    public int OrbMaxCount = 8;
+    public float OrbPickupRadius = 30f;
+    public float OrbSpawnMinDistance = 180f;
 
     // 空手攻击：向前打出一道墨色气浪。
     public float UnarmedDamage = 26f;
@@ -133,11 +152,16 @@ public sealed class GameConfig
             config.MovementPixelsPerPoint = Mathf.Max(0.1f, ReadFloat(player, "movement_pixels_per_point", config.MovementPixelsPerPoint));
             config.MaxHealth = Mathf.Max(1f, ReadFloat(player, "max_health", config.MaxHealth));
             config.MaxSpirit = Mathf.Max(0f, ReadFloat(player, "max_spirit", config.MaxSpirit));
+            config.MaxStamina = Mathf.Max(1f, ReadFloat(player, "max_stamina", config.MaxStamina));
             config.AttackSpeed = Mathf.Max(0.1f, ReadFloat(player, "attack_speed", config.AttackSpeed));
             config.CritRate = Mathf.Clamp(ReadFloat(player, "crit_rate", config.CritRate), 0f, 1f);
             config.CritEffect = Mathf.Max(0f, ReadFloat(player, "crit_effect", config.CritEffect));
             config.SpiritRegen = Mathf.Max(0f, ReadFloat(player, "spirit_regen", config.SpiritRegen));
-            config.SpiritAbsorbPerPoint = Mathf.Max(0f, ReadFloat(player, "spirit_absorb_per_point", config.SpiritAbsorbPerPoint));
+            config.StaminaRegen = Mathf.Max(0f, ReadFloat(player, "stamina_regen", config.StaminaRegen));
+            config.MovementStaminaCost = Mathf.Max(0f, ReadFloat(player, "movement_stamina_cost", config.MovementStaminaCost));
+            config.ChargeStaminaCost = Mathf.Max(0f, ReadFloat(player, "charge_stamina_cost", config.ChargeStaminaCost));
+            config.ExhaustedMoveMultiplier = Mathf.Clamp(
+                ReadFloat(player, "exhausted_move_multiplier", config.ExhaustedMoveMultiplier), 0.1f, 1f);
         }
 
         if (root.ContainsKey("spirit_roots"))
@@ -199,10 +223,26 @@ public sealed class GameConfig
             config.ChargeMaxTime = Mathf.Max(0.1f, ReadFloat(combat, "charge_max_time", config.ChargeMaxTime));
             config.ChargeStationaryMultiplier = Mathf.Max(1f, ReadFloat(combat, "charge_stationary_multiplier", config.ChargeStationaryMultiplier));
             config.ChargeMovingMultiplier = Mathf.Max(1f, ReadFloat(combat, "charge_moving_multiplier", config.ChargeMovingMultiplier));
+            config.NoSpiritDamageMultiplier = Mathf.Clamp(
+                ReadFloat(combat, "no_spirit_damage_multiplier", config.NoSpiritDamageMultiplier), 0.1f, 1f);
             config.UnarmedDamage = Mathf.Max(1f, ReadFloat(combat, "unarmed_damage", config.UnarmedDamage));
             config.UnarmedSpeed = Mathf.Max(1f, ReadFloat(combat, "unarmed_speed", config.UnarmedSpeed));
             config.UnarmedRange = Mathf.Max(1f, ReadFloat(combat, "unarmed_range", config.UnarmedRange));
             config.UnarmedInterval = Mathf.Max(0.05f, ReadFloat(combat, "unarmed_interval", config.UnarmedInterval));
+        }
+
+        if (root.ContainsKey("spirit_orbs"))
+        {
+            var orbs = root["spirit_orbs"].AsGodotDictionary();
+            config.OrbValueMin = Mathf.Max(1f, ReadFloat(orbs, "value_min", config.OrbValueMin));
+            config.OrbValueMax = Mathf.Max(config.OrbValueMin, ReadFloat(orbs, "value_max", config.OrbValueMax));
+            config.OrbLifetimePerPoint = Mathf.Max(0.01f, ReadFloat(orbs, "lifetime_per_point", config.OrbLifetimePerPoint));
+            config.OrbMinLifetime = Mathf.Max(0.5f, ReadFloat(orbs, "min_lifetime", config.OrbMinLifetime));
+            config.OrbMaxLifetime = Mathf.Max(config.OrbMinLifetime, ReadFloat(orbs, "max_lifetime", config.OrbMaxLifetime));
+            config.OrbSpawnInterval = Mathf.Max(0.5f, ReadFloat(orbs, "spawn_interval", config.OrbSpawnInterval));
+            config.OrbMaxCount = Mathf.Max(1, ReadInt(orbs, "max_count", config.OrbMaxCount));
+            config.OrbPickupRadius = Mathf.Max(4f, ReadFloat(orbs, "pickup_radius", config.OrbPickupRadius));
+            config.OrbSpawnMinDistance = Mathf.Max(0f, ReadFloat(orbs, "spawn_min_distance", config.OrbSpawnMinDistance));
         }
 
         if (root.ContainsKey("weapons"))
@@ -220,6 +260,8 @@ public sealed class GameConfig
                     ProjectileSpeed = Mathf.Max(1f, ReadFloat(dict, "projectile_speed", 900f)),
                     Range = Mathf.Max(1f, ReadFloat(dict, "range", 760f)),
                     ProjectileScale = Mathf.Max(0.1f, ReadFloat(dict, "projectile_scale", 1f)),
+                    SpiritCost = Mathf.Max(0f, ReadFloat(dict, "spirit_cost", 6f)),
+                    AttackStyle = ReadString(dict, "attack_style", "qi"),
                     Tint = Color.FromHtml(ReadString(dict, "tint", "#4E7F6A")),
                 };
 
@@ -252,31 +294,36 @@ public sealed class GameConfig
         if (SpiritRoots.Count == 0) AddDefaultRoots();
         Weapons.Add(new WeaponConfig
         {
-            Id = "bow", Name = "灵弓", Description = "以气为弦，化墨为箭｜箭附蚀伤",
+            Id = "bow", Name = "灵弓", Description = "以气为弦，化墨为箭｜超远射程 · 箭附蚀伤",
+            BaseDamage = 44f, ProjectileSpeed = 1250f, Range = 1500f, SpiritCost = 5f,
             Tint = Palette.Jade, Effect = "dot",
             DotDamage = 6f, DotDuration = 3f, DotInterval = 0.5f,
         });
         Weapons.Add(new WeaponConfig
         {
-            Id = "sword", Name = "青锋剑", Description = "飞剑出鞘，寒光一线｜穿云裂石",
+            Id = "sword", Name = "青锋剑", Description = "剑气出鞘，寒光一线｜远距直线 · 穿透",
+            BaseDamage = 62f, ProjectileSpeed = 1150f, Range = 980f, SpiritCost = 6f,
             Tint = new Color("#4A6B7C"), Effect = "pierce",
             PierceCount = 2, PierceFalloff = 0.8f,
         });
         Weapons.Add(new WeaponConfig
         {
-            Id = "dao", Name = "斩魂刀", Description = "刀走偏锋，力劈山河｜重伤易伤",
+            Id = "dao", Name = "斩魂刀", Description = "刀气凛冽，力劈山河｜中距直线 · 重伤",
+            BaseDamage = 76f, ProjectileSpeed = 900f, Range = 620f, SpiritCost = 7f,
             Tint = Palette.Cinnabar, Effect = "wound",
             WoundBonus = 0.25f, WoundDuration = 4f,
         });
         Weapons.Add(new WeaponConfig
         {
-            Id = "hammer", Name = "震岳锤", Description = "一锤定音，山石俱裂｜震魂眩晕",
+            Id = "hammer", Name = "震岳锤", Description = "锤罡破空，山石俱裂｜近距直线 · 眩晕",
+            BaseDamage = 112f, ProjectileSpeed = 620f, Range = 300f, SpiritCost = 9f,
             Tint = new Color("#7A5A34"), Effect = "stun",
             StunDuration = 0.8f, Knockback = 260f,
         });
         Weapons.Add(new WeaponConfig
         {
-            Id = "staff", Name = "青竹棍", Description = "棍扫千军，竹影随风｜横扫击退",
+            Id = "staff", Name = "青竹棍", Description = "棍随意长，直取敌身｜伸长戳击 · 强力击退",
+            BaseDamage = 54f, Range = 320f, SpiritCost = 8f, AttackStyle = "thrust",
             Tint = new Color("#5F7F4F"), Effect = "knockback",
             Knockback = 1150f,
         });
@@ -300,7 +347,7 @@ public sealed class GameConfig
         SpiritRoots.Add(new SpiritRootConfig
         {
             Id = "water", Name = "水灵根", Element = "水", Summary = "灵力 +50 · 回复 +3/s",
-            Description = "上善若水，灵息护体。灵力上限 +50，灵力回复 +3/秒；灵力可抵挡伤害。",
+            Description = "上善若水，灵息绵长。灵力上限 +50，灵力回复 +3/秒。",
             Color = new Color("#3E6E8C"), MaxSpiritAdd = 50f, SpiritRegenAdd = 3f,
         });
         SpiritRoots.Add(new SpiritRootConfig

@@ -59,7 +59,12 @@ public sealed class PlayerStats
     public float DamageMultiplier;
     public float DamageReduction;
     public float SpiritRegen;
-    public float SpiritAbsorbPerPoint;
+    public float MaxStamina;
+    public float StaminaRegen;
+    public float MovementStaminaCost;
+    public float ChargeStaminaCost;
+    public float ExhaustedMoveMultiplier;
+    public float NoSpiritDamageMultiplier;
 
     public static PlayerStats Build(GameConfig config, SpiritRootConfig? root)
     {
@@ -76,7 +81,12 @@ public sealed class PlayerStats
             DamageMultiplier = 1f + (root?.DamageBonusAdd ?? 0f),
             DamageReduction = Mathf.Clamp(root?.DamageReductionAdd ?? 0f, 0f, 0.8f),
             SpiritRegen = Mathf.Max(0f, config.SpiritRegen + (root?.SpiritRegenAdd ?? 0f)),
-            SpiritAbsorbPerPoint = Mathf.Max(0f, config.SpiritAbsorbPerPoint),
+            MaxStamina = Mathf.Max(1f, config.MaxStamina),
+            StaminaRegen = Mathf.Max(0f, config.StaminaRegen),
+            MovementStaminaCost = Mathf.Max(0f, config.MovementStaminaCost),
+            ChargeStaminaCost = Mathf.Max(0f, config.ChargeStaminaCost),
+            ExhaustedMoveMultiplier = Mathf.Clamp(config.ExhaustedMoveMultiplier, 0.1f, 1f),
+            NoSpiritDamageMultiplier = Mathf.Clamp(config.NoSpiritDamageMultiplier, 0.1f, 1f),
         };
     }
 }

@@ -12,6 +12,7 @@ public partial class Projectile : Area2D
     private float _chargeRatio;
     private Color _element = Palette.Ink;
     private bool _crit;
+    private bool _spiritCharged = true;
     private float _lifetime = 1f;
     private float _age;
     private bool _dead;
@@ -23,7 +24,7 @@ public partial class Projectile : Area2D
     private float _trailTimer;
 
     public void Setup(WeaponConfig weapon, Vector2 direction, float damage, float chargeRatio,
-        Color elementTint, bool crit, float damageScale = 1f)
+        Color elementTint, bool crit, float damageScale = 1f, bool spiritCharged = true)
     {
         _weapon = weapon;
         _velocity = direction.Normalized() * weapon.ProjectileSpeed;
@@ -32,6 +33,7 @@ public partial class Projectile : Area2D
         _element = elementTint;
         _crit = crit;
         _damageScale = Mathf.Max(0f, damageScale);
+        _spiritCharged = spiritCharged;
         _lifetime = weapon.Lifetime;
     }
 
@@ -78,6 +80,8 @@ public partial class Projectile : Area2D
 
     public override void _Draw()
     {
+        Color trailBase = _spiritCharged ? _element : new Color(Palette.Ink, 0.75f);
+
         // 灵根属性的墨迹拖尾
         if (_trail.Count >= 2)
         {
@@ -87,7 +91,7 @@ public partial class Projectile : Area2D
             {
                 points[i] = _trail[i] - GlobalPosition;
                 float t = 1f - i / (float)_trail.Count;
-                colors[i] = new Color(_element, 0.18f * t * (0.4f + _chargeRatio));
+                colors[i] = new Color(trailBase, 0.18f * t * (0.4f + _chargeRatio));
             }
             DrawPolylineColors(points, colors, 6f + 6f * _chargeRatio, true);
         }
@@ -96,22 +100,91 @@ public partial class Projectile : Area2D
         {
             float pulse = _crit ? 1.15f : 1f;
             DrawCircle(Vector2.Zero, (9f + 9f * _chargeRatio) * pulse,
-                new Color(_element, 0.08f * _chargeRatio + (_crit ? 0.06f : 0f)));
+                new Color(trailBase, 0.08f * _chargeRatio + (_crit ? 0.06f : 0f)));
         }
 
-        float rotation = _weapon.Id == "arrow" ? _velocity.Angle() : _age * 11f;
         float scale = _weapon.ProjectileScale * (1f + _chargeRatio * 0.15f + (_crit ? 0.12f : 0f));
-        Color weaponTint = _weapon.Tint.Lerp(_element, 0.45f);
+        Color qiTint = _weapon.Tint.Lerp(trailBase, 0.5f);
 
-        // 剑的穿透：沿飞行方向拖出一道凌厉的寒光。
-        if (_weapon.Effect == "pierce")
+        // 虚影固定朝向飞行方向，绝不在空中旋转。
+        DrawSetTransform(Vector2.Zero, _velocity.Angle(), new Vector2(scale, scale));
+        switch (_weapon.Id)
         {
-            Vector2 forward = _velocity.Normalized();
-            DrawLine(-forward * 34f, forward * 34f, new Color(_element, 0.35f), 3f, true);
-            DrawLine(-forward * 18f, forward * 18f, new Color(1f, 1f, 1f, 0.28f), 1.2f, true);
+            case "bow":
+                WeaponVisuals.DrawArrowProjectile(this, qiTint, 0.35f + _chargeRatio * 0.6f);
+                break;
+            case "dao":
+                DrawDaoQi(qiTint);
+                break;
+            case "hammer":
+                DrawHammerQi(qiTint);
+                break;
+            default:
+                DrawSwordQi(qiTint);
+                break;
         }
+        DrawSetTransform(Vector2.Zero, 0f, Vector2.One);
+    }
 
-        WeaponVisuals.DrawWeapon(this, Vector2.Zero, rotation, scale, _weapon.Id, weaponTint, _chargeRatio);
+    /// <summary>剑：细长锋锐的剑气月牙。</summary>
+    private void DrawSwordQi(Color tint)
+    {
+        Vector2[] shape =
+        {
+            new(-30f, 0f), new(-8f, -5.2f), new(30f, -1.2f),
+            new(36f, 0f), new(30f, 1.2f), new(-8f, 5.2f),
+        };
+        DrawColoredPolygon(shape, new Color(tint, 0.26f + 0.2f * _chargeRatio));
+        DrawPolyline(new[]
+        {
+            new Vector2(-26f, 0f), new Vector2(-6f, -4f), new Vector2(28f, -0.9f),
+            new Vector2(34f, 0f), new Vector2(28f, 0.9f), new Vector2(-6f, 4f),
+        }, new Color(tint, 0.85f), 1.6f, true);
+        DrawLine(new Vector2(-24f, 0f), new Vector2(30f, 0f),
+            new Color(1f, 1f, 1f, 0.5f), 1.3f, true);
+        DrawLine(new Vector2(-38f, 0f), new Vector2(-24f, 0f),
+            new Color(tint, 0.32f), 2f, true);
+    }
+
+    /// <summary>刀：更宽更厚的刀气。</summary>
+    private void DrawDaoQi(Color tint)
+    {
+        Vector2[] shape =
+        {
+            new(-26f, 0f), new(-12f, -8f), new(18f, -9f), new(34f, -2f),
+            new(37f, 0f), new(34f, 2f), new(18f, 9f), new(-12f, 8f),
+        };
+        DrawColoredPolygon(shape, new Color(tint, 0.3f + 0.2f * _chargeRatio));
+        DrawPolyline(new[]
+        {
+            new Vector2(-24f, 0f), new Vector2(-11f, -7f), new Vector2(18f, -8f),
+            new Vector2(32f, -1.8f), new Vector2(35f, 0f), new Vector2(32f, 1.8f),
+            new Vector2(18f, 8f), new Vector2(-11f, 7f),
+        }, new Color(tint, 0.9f), 1.8f, true);
+        DrawLine(new Vector2(-16f, -5f), new Vector2(24f, -6f),
+            new Color(Palette.Ink, 0.7f), 2.4f, true);
+        DrawLine(new Vector2(-18f, 0f), new Vector2(30f, 0f),
+            new Color(1f, 1f, 1f, 0.3f), 1.2f, true);
+    }
+
+    /// <summary>锤：厚重的锤罡团块，附带短促冲击尾迹。</summary>
+    private void DrawHammerQi(Color tint)
+    {
+        DrawCircle(Vector2.Zero, 15f + 3f * _chargeRatio, new Color(tint, 0.14f));
+        DrawCircle(Vector2.Zero, 9f + 2f * _chargeRatio, new Color(tint, 0.35f + 0.2f * _chargeRatio));
+        DrawLine(new Vector2(-22f, 0f), new Vector2(14f, 0f),
+            new Color(tint, 0.35f), 9f + 3f * _chargeRatio, true);
+
+        Vector2[] head =
+        {
+            new(8f, -7f), new(22f, -5f), new(24f, 0f), new(22f, 5f), new(8f, 7f),
+        };
+        DrawColoredPolygon(head, new Color(tint, 0.5f));
+        DrawPolyline(new[]
+        {
+            head[0], head[1], head[2], head[3], head[4], head[0],
+        }, new Color(Palette.Ink, 0.7f), 1.4f, true);
+        DrawCircle(new Vector2(-6f, 0f), 2.5f, new Color(1f, 1f, 1f, 0.35f));
     }
 
     private void OnBodyEntered(Node2D body)
@@ -125,8 +198,10 @@ public partial class Projectile : Area2D
         float falloff = _weapon.Effect == "pierce"
             ? Mathf.Pow(Mathf.Clamp(_weapon.PierceFalloff, 0.1f, 1f), _hitCount)
             : 1f;
+        Color hitElement = _spiritCharged ? _element : Palette.Ink;
+        WeaponConfig? effectWeapon = _spiritCharged ? _weapon : null;
         enemy.TakeDamage(_damage * falloff, _velocity.Normalized(), _chargeRatio, _crit,
-            _element, _weapon, _damageScale);
+            hitElement, effectWeapon, _damageScale);
 
         _hitCount++;
         bool canPierce = _weapon.Effect == "pierce" && _hitCount <= _weapon.PierceCount;
